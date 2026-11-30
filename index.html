@@ -14,26 +14,26 @@ tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans
 </script>
 <style>
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(71,85,105,.6);border-radius:9999px}
-.bg-dots{background-image:radial-gradient(rgba(16,185,129,.07) 1px,transparent 0);background-size:24px 24px}
+.bg-dots{background:radial-gradient(900px 420px at 90% -8%,rgba(220,38,38,.30),transparent 60%),radial-gradient(700px 380px at -10% 0%,rgba(244,63,94,.16),transparent 60%),#020617;background-attachment:fixed}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
-.pop{animation:pop .35s ease-out;border-color:#10b981!important}
+.pop{animation:pop .35s ease-out;border-color:#ef4444!important}
 @keyframes scan{0%,100%{top:6%}50%{top:90%}}
 .scanline{animation:scan 2.2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.pop,.scanline{animation:none}}
 </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased bg-dots min-h-screen pb-24">
+<body class="text-slate-100 font-sans antialiased bg-dots min-h-screen pb-24">
 
 <!-- HEADER -->
 <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
   <div class="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
     <div class="flex items-center gap-2 shrink-0">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20"><i class="fa-solid fa-basket-shopping text-white"></i></div>
-      <div class="hidden sm:block leading-tight"><div class="font-extrabold tracking-tight">Warung Amba</div><div class="text-[11px] text-emerald-400 font-medium">Mart 24 Jam</div></div>
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-lg shadow-red-500/20"><i class="fa-solid fa-basket-shopping text-white"></i></div>
+      <div class="hidden sm:block leading-tight"><div class="font-extrabold tracking-tight">Warung Amba</div><div class="text-[11px] text-red-400 font-medium">Mart 24 Jam</div></div>
     </div>
     <div class="relative flex-1 max-w-xl">
       <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
-      <input id="search" oninput="q=this.value;renderGrid()" placeholder="Cari produk" class="w-full pl-10 pr-3 py-2.5 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
+      <input id="search" oninput="q=this.value;renderGrid()" placeholder="Cari produk" class="w-full pl-10 pr-3 py-2.5 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-500 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20">
     </div>
     <div id="userArea" class="shrink-0"></div>
   </div>
@@ -41,12 +41,12 @@ tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans
 
 <main class="max-w-6xl mx-auto px-4 pt-5">
   <!-- PROMO -->
-  <section class="rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-600/20 via-teal-600/10 to-transparent p-5 sm:p-6 mb-5 flex items-center justify-between gap-4">
+  <section class="rounded-2xl border border-red-500/25 bg-gradient-to-r from-red-600/20 via-rose-600/10 to-transparent p-5 sm:p-6 mb-5 flex items-center justify-between gap-4">
     <div>
       <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Belanja cepat, bayar tanpa antre</h1>
-      <p class="text-sm text-slate-300 mt-1">Pakai kode <span id="promoCode" class="font-mono font-bold text-emerald-400">DISKON12</span> untuk potongan <span id="promoPct" class="font-bold text-emerald-400">12</span>% di keranjang.</p>
+      <p class="text-sm text-slate-300 mt-1">Pakai kode <span id="promoCode" class="font-mono font-bold text-red-400">DISKON12</span> untuk potongan <span id="promoPct" class="font-bold text-red-400">12</span>% di keranjang.</p>
     </div>
-    <a href="atm.html" class="hidden sm:flex shrink-0 items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-sm font-semibold transition"><i class="fa-solid fa-credit-card text-emerald-400"></i>ATM Digital</a>
+    <a href="atm.html" class="hidden sm:flex shrink-0 items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-red-500 text-sm font-semibold transition"><i class="fa-solid fa-credit-card text-red-400"></i>ATM Digital</a>
   </section>
 
   <!-- FILTER -->
@@ -57,8 +57,8 @@ tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans
 </main>
 
 <!-- CART BAR -->
-<button id="cartBar" onclick="openCart()" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-xl items-center justify-between bg-emerald-600 hover:bg-emerald-500 transition rounded-2xl px-5 py-3.5 shadow-2xl shadow-emerald-900/50 font-semibold">
-  <span class="flex items-center gap-3"><span class="relative"><i class="fa-solid fa-cart-shopping"></i><span id="cartCount" class="absolute -top-2 -right-3 bg-white text-emerald-700 text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></span><span class="ml-2">Lihat keranjang</span></span>
+<button id="cartBar" onclick="openCart()" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-xl items-center justify-between bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 transition rounded-2xl px-5 py-3.5 shadow-2xl shadow-red-900/50 font-semibold">
+  <span class="flex items-center gap-3"><span class="relative"><i class="fa-solid fa-cart-shopping"></i><span id="cartCount" class="absolute -top-2 -right-3 bg-white text-red-700 text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">0</span></span><span class="ml-2">Lihat keranjang</span></span>
   <span id="cartBarTotal" class="font-mono">Rp 0</span>
 </button>
 
@@ -74,15 +74,16 @@ const sb=supabase.createClient("https://vqpnpjvqvpkgtzxtpiai.supabase.co","sb_pu
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLE_L={admin:'Owner',kasir:'Kasir',karyawan:'Karyawan',user:'Karyawan'};
 let me=JSON.parse(localStorage.getItem('aktif_user')||'null'),prods=[],cart=[],voc={kode:'DISKON12',diskon:12},vPasang=null,q='',filt='all',saldo=null,payTimer=null,payPoll=null,payCh=null,afterLogin=null;
 
 /* ---------- util ---------- */
-function toast(msg,ok=true){const t=document.createElement('div');t.className=`px-4 py-3 rounded-xl text-sm font-medium shadow-xl border ${ok?'bg-emerald-950 border-emerald-500/40 text-emerald-200':'bg-rose-950 border-rose-500/40 text-rose-200'}`;t.textContent=msg;$('toasts').appendChild(t);setTimeout(()=>t.remove(),2800)}
+function toast(msg,ok=true){const t=document.createElement('div');t.className=`px-4 py-3 rounded-xl text-sm font-medium shadow-xl border ${ok?'bg-green-950 border-green-500/40 text-green-200':'bg-rose-950 border-rose-500/40 text-rose-200'}`;t.textContent=msg;$('toasts').appendChild(t);setTimeout(()=>t.remove(),2800)}
 function modal(html){$('modalBox').innerHTML=html;$('overlay').classList.remove('hidden')}
 function closeModal(){$('overlay').classList.add('hidden');stopPay()}
 function stopPay(){clearInterval(payTimer);clearInterval(payPoll);if(payCh){sb.removeChannel(payCh);payCh=null}}
-const inp='w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20';
-const btnP='w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold transition disabled:opacity-50';
+const inp='w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-600 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20';
+const btnP='w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold transition disabled:opacity-50';
 const head=(t,sub='')=>`<div class="flex items-start justify-between p-5 pb-3"><div><h2 class="text-lg font-bold">${t}</h2>${sub?`<p class="text-xs text-slate-400 mt-0.5">${sub}</p>`:''}</div><button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>`;
 
 /* ---------- init ---------- */
@@ -99,7 +100,7 @@ const head=(t,sub='')=>`<div class="flex items-start justify-between p-5 pb-3"><
 /* ---------- katalog ---------- */
 function renderChips(){
   const c=[['all','Semua'],['ready','Tersedia'],['low','Hampir habis']];
-  $('chips').innerHTML=c.map(([k,l])=>`<button onclick="filt='${k}';renderChips();renderGrid()" class="shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition ${filt===k?'bg-emerald-600 border-emerald-500 text-white':'bg-slate-900 border-slate-700 text-slate-300 hover:border-emerald-500'}">${l}</button>`).join('');
+  $('chips').innerHTML=c.map(([k,l])=>`<button onclick="filt='${k}';renderChips();renderGrid()" class="shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition ${filt===k?'bg-red-600 border-red-500 text-white':'bg-slate-900 border-slate-700 text-slate-300 hover:border-red-500'}">${l}</button>`).join('');
 }
 function renderGrid(){
   const min=i=>i.stok_min??i.stokMin??0;
@@ -112,9 +113,9 @@ function renderGrid(){
     return `<div id="p${i.id}" class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 flex flex-col">
       <div class="h-24 rounded-xl bg-slate-950 flex items-center justify-center text-5xl mb-3 ${habis?'opacity-40':''}">${esc(i.icon||'📦')}</div>
       <div class="text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5rem]">${esc(i.nama)}</div>
-      <div class="font-mono font-bold text-emerald-400 mt-1">${rp(i.harga)}</div>
+      <div class="font-mono font-bold text-red-400 mt-1">${rp(i.harga)}</div>
       <div class="text-[11px] mb-3 ${habis?'text-rose-400':low?'text-amber-400':'text-slate-500'}">${habis?'Stok habis':low?'Sisa '+i.stok:'Stok '+i.stok}</div>
-      <button onclick="addCart(${i.id})" ${habis?'disabled':''} class="mt-auto py-2 rounded-xl text-sm font-semibold transition ${habis?'bg-slate-800 text-slate-500':'bg-emerald-600 hover:bg-emerald-500'}">${habis?'Habis':inC?`Tambah (${inC.qty})`:'Tambah'}</button></div>`}).join('');
+      <button onclick="addCart(${i.id})" ${habis?'disabled':''} class="mt-auto py-2 rounded-xl text-sm font-semibold transition ${habis?'bg-slate-800 text-slate-500':'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500'}">${habis?'Habis':inC?`Tambah (${inC.qty})`:'Tambah'}</button></div>`}).join('');
 }
 
 /* ---------- keranjang ---------- */
@@ -133,11 +134,11 @@ function openCart(){
     ${cart.map(c=>`<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center text-2xl">${esc(c.icon||'📦')}</div><div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(c.nama)}</div><div class="text-xs text-slate-400 font-mono">${rp(c.harga)}</div></div>
       <div class="flex items-center gap-2"><button onclick="chQty(${c.id},-1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Kurangi">−</button><span class="w-5 text-center text-sm font-mono">${c.qty}</span><button onclick="chQty(${c.id},1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Tambah">+</button></div></div>`).join('')}
     <div class="flex gap-2 pt-2"><input id="vIn" class="${inp} font-mono uppercase" placeholder="Kode voucher"><button onclick="pakaiVoucher()" class="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Pakai</button></div>
-    <div id="vMsg" class="text-xs ${vPasang?'text-emerald-400':''}">${vPasang?`Voucher ${vPasang.kode} aktif, diskon ${vPasang.diskon}%`:''}</div>
+    <div id="vMsg" class="text-xs ${vPasang?'text-red-400':''}">${vPasang?`Voucher ${vPasang.kode} aktif, diskon ${vPasang.diskon}%`:''}</div>
   </div>
   <div class="p-5 mt-3 border-t border-slate-800 space-y-1.5 text-sm">
     <div class="flex justify-between text-slate-400"><span>Subtotal</span><span class="font-mono">${rp(t.sub)}</span></div>
-    ${t.pot?`<div class="flex justify-between text-emerald-400"><span>Diskon</span><span class="font-mono">− ${rp(t.pot)}</span></div>`:''}
+    ${t.pot?`<div class="flex justify-between text-red-400"><span>Diskon</span><span class="font-mono">− ${rp(t.pot)}</span></div>`:''}
     <div class="flex justify-between text-lg font-bold pt-1"><span>Total</span><span class="font-mono">${rp(t.total)}</span></div>
     <button onclick="checkout()" class="${btnP} mt-3">${me?'Lanjut bayar':'Masuk untuk membayar'}</button></div>`);
 }
@@ -146,9 +147,9 @@ function pakaiVoucher(){const k=$('vIn').value.trim().toUpperCase();vPasang=k===
 /* ---------- auth ---------- */
 function renderHeader(){
   $('userArea').innerHTML=me?`<div class="flex items-center gap-2">
-    ${me.role==='customer'?`<a href="atm.html" class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 hover:border-emerald-500 text-xs font-mono font-bold text-emerald-400 transition"><i class="fa-solid fa-wallet"></i><span id="saldoChip">${saldo===null?'…':rp(saldo)}</span></a>`:''}
-    <button onclick="openMenu()" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold"><i class="fa-solid fa-user text-emerald-400"></i><span class="max-w-[90px] truncate">${esc(me.name)}</span></button></div>`
-    :`<button onclick="openAuth('masuk')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold transition">Masuk</button>`;
+    ${me.role==='customer'?`<a href="atm.html" class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 hover:border-red-500 text-xs font-mono font-bold text-red-400 transition"><i class="fa-solid fa-wallet"></i><span id="saldoChip">${saldo===null?'…':rp(saldo)}</span></a>`:''}
+    <button onclick="openMenu()" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold"><i class="fa-solid fa-user text-red-400"></i><span class="max-w-[90px] truncate">${esc(me.name)}</span></button></div>`
+    :`<button onclick="openAuth('masuk')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-sm font-semibold transition">Masuk</button>`;
 }
 function openAuth(tab,cb){
   if(cb!==undefined)afterLogin=cb;
@@ -201,10 +202,10 @@ async function watchSaldo(){
 }
 function openMenu(){
   const staff=me.role!=='customer';
-  modal(head(esc(me.name),'@'+esc(me.username)+(staff?' · '+(me.role==='admin'?'Juragan':'Kasir'):''))+`<div class="px-5 pb-5 space-y-2 text-sm font-semibold">
-    <button onclick="openOrders()" class="w-full flex items-center gap-3 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-left"><i class="fa-solid fa-receipt text-emerald-400 w-5"></i>Pesanan saya</button>
-    ${!staff?`<a href="atm.html" class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700"><i class="fa-solid fa-credit-card text-emerald-400 w-5"></i>ATM Digital</a>`:''}
-    ${me.role==='admin'?`<a href="rekening.html" class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700"><i class="fa-solid fa-building-columns text-emerald-400 w-5"></i>Rekening toko</a><a href="supplier.html" class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700"><i class="fa-solid fa-truck text-emerald-400 w-5"></i>Portal pemasok</a>`:''}
+  modal(head(esc(me.name),'@'+esc(me.username)+(staff?' · '+(ROLE_L[me.role]||me.role):''))+`<div class="px-5 pb-5 space-y-2 text-sm font-semibold">
+    <button onclick="openOrders()" class="w-full flex items-center gap-3 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-left"><i class="fa-solid fa-receipt text-red-400 w-5"></i>Pesanan saya</button>
+    ${!staff?`<a href="atm.html" class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700"><i class="fa-solid fa-credit-card text-red-400 w-5"></i>ATM Digital</a>`:''}
+    ${staff?`<a href="${({admin:'owner',kasir:'kasir'})[me.role]||'karyawan'}.html" class="flex items-center gap-3 p-3.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500"><i class="fa-solid fa-gauge-high w-5"></i>Buka panel ${ROLE_L[me.role]||'staf'}</a>`:''}
     <button onclick="logout()" class="w-full flex items-center gap-3 p-3.5 rounded-xl bg-rose-950/50 hover:bg-rose-950 text-rose-300 text-left"><i class="fa-solid fa-right-from-bracket w-5"></i>Keluar</button></div>`);
 }
 async function openOrders(){
@@ -213,8 +214,8 @@ async function openOrders(){
     const lunas=o.status.includes('Lunas'),pend=o.status==='Pending Pembayaran';
     return `<div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800"><div class="flex justify-between text-sm"><span class="font-mono font-bold">#${esc(o.order_id)}</span><span class="font-mono">${rp(o.total)}</span></div>
     <div class="text-xs text-slate-400 mt-1 truncate">${(o.items||[]).map(i=>esc(i.nama)+' ×'+i.qty).join(', ')}</div>
-    <div class="flex items-center justify-between mt-2"><span class="text-[11px] px-2 py-1 rounded-md font-semibold ${lunas?'bg-emerald-500/15 text-emerald-400':pend?'bg-amber-500/15 text-amber-400':'bg-slate-800 text-slate-300'}">${esc(o.status)}</span>
-    ${pend?`<button onclick='openPay(${JSON.stringify({order_id:o.order_id,total:o.total}).replace(/'/g,"&#39;")})' class="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-semibold">Bayar</button>`:''}</div></div>`}).join(''):'<p class="text-sm text-slate-400 py-8 text-center">Belum ada pesanan. Pilih produk lalu masukkan ke keranjang.</p>'}</div>`);
+    <div class="flex items-center justify-between mt-2"><span class="text-[11px] px-2 py-1 rounded-md font-semibold ${lunas?'bg-green-500/15 text-green-400':pend?'bg-amber-500/15 text-amber-400':'bg-slate-800 text-slate-300'}">${esc(o.status)}</span>
+    ${pend?`<button onclick='openPay(${JSON.stringify({order_id:o.order_id,total:o.total}).replace(/'/g,"&#39;")})' class="text-xs px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Bayar</button>`:''}</div></div>`}).join(''):'<p class="text-sm text-slate-400 py-8 text-center">Belum ada pesanan. Pilih produk lalu masukkan ke keranjang.</p>'}</div>`);
 }
 
 /* ---------- checkout & pembayaran ---------- */
@@ -238,10 +239,10 @@ function openPay(o,tab='qris'){
       <button onclick='openPay(${JSON.stringify(o)},"tunai")' class="py-2 rounded-lg ${!qris?'bg-slate-800':'text-slate-400'}"><i class="fa-solid fa-money-bill mr-1.5"></i>Tunai</button></div>
     <div id="payBody">${qris?`
       <div class="flex flex-col items-center">
-        <div class="relative bg-white p-3 rounded-2xl"><div id="qrBox"></div><div class="scanline absolute left-2 right-2 h-0.5 bg-emerald-500/80 shadow-[0_0_10px_#10b981]"></div></div>
-        <p class="text-sm text-slate-300 mt-4 text-center">Buka <a href="atm.html" target="_blank" class="text-emerald-400 font-semibold underline">ATM Digital</a>, pilih Scan, lalu arahkan kamera ke kode ini.</p>
+        <div class="relative bg-white p-3 rounded-2xl"><div id="qrBox"></div><div class="scanline absolute left-2 right-2 h-0.5 bg-red-500/80 shadow-[0_0_10px_#ef4444]"></div></div>
+        <p class="text-sm text-slate-300 mt-4 text-center">Buka <a href="atm.html" target="_blank" class="text-red-400 font-semibold underline">ATM Digital</a>, pilih Scan, lalu arahkan kamera ke kode ini.</p>
         <p class="text-xs text-slate-500 mt-2">Berlaku <span id="cd" class="font-mono text-amber-400">10:00</span> · menunggu pembayaran…</p>
-        <button onclick="navigator.clipboard.writeText(window._qr).then(()=>toast('Kode QRIS disalin'))" class="mt-3 text-xs text-slate-400 hover:text-emerald-400"><i class="fa-regular fa-copy mr-1"></i>Salin kode untuk ditempel di ATM</button></div>`
+        <button onclick="navigator.clipboard.writeText(window._qr).then(()=>toast('Kode QRIS disalin'))" class="mt-3 text-xs text-slate-400 hover:text-red-400"><i class="fa-regular fa-copy mr-1"></i>Salin kode untuk ditempel di ATM</button></div>`
     :`<p class="text-sm text-slate-300 mb-4">Tunjukkan nomor pesanan <span class="font-mono font-bold">#${esc(o.order_id)}</span> ke kasir lalu bayar tunai. Pesanan lunas setelah kasir menyetujui.</p><button onclick='bayarTunai(${JSON.stringify(o)})' class="${btnP}">Bayar tunai di kasir</button>`}</div></div>`);
   if(qris)startQris(o);
 }
@@ -255,7 +256,7 @@ function startQris(o){
   payPoll=setInterval(async()=>{const {data}=await sb.from('orders').select('*').eq('order_id',o.order_id).maybeSingle();cek(data)},3000);
 }
 function paid(o){
-  modal(`<div class="p-8 text-center"><div class="w-20 h-20 rounded-full bg-emerald-500/15 border border-emerald-500/40 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-check text-3xl text-emerald-400"></i></div>
+  modal(`<div class="p-8 text-center"><div class="w-20 h-20 rounded-full bg-green-500/15 border border-green-500/40 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-check text-3xl text-green-400"></i></div>
   <h2 class="text-xl font-bold">Pembayaran diterima</h2><p class="text-sm text-slate-400 mt-1">${esc(o.metode_bayar||'QRIS')} · #${esc(o.order_id)}</p>
   <div class="text-2xl font-extrabold font-mono mt-3">${rp(o.total)}</div><button onclick="closeModal()" class="${btnP} mt-6">Selesai</button></div>`);
 }

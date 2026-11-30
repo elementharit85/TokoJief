@@ -12,36 +12,36 @@
 <script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}</script>
 <style>
 ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(71,85,105,.6);border-radius:9999px}
-.bg-dots{background-image:radial-gradient(rgba(16,185,129,.07) 1px,transparent 0);background-size:24px 24px}
+.bg-dots{background:radial-gradient(900px 420px at 90% -8%,rgba(220,38,38,.30),transparent 60%),radial-gradient(700px 380px at -10% 0%,rgba(244,63,94,.16),transparent 60%),#020617;background-attachment:fixed}
 @keyframes scan{0%,100%{top:6%}50%{top:92%}}.scanline{animation:scan 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.scanline{animation:none}}
-.card{background:linear-gradient(135deg,#065f46 0%,#0f766e 55%,#134e4a 100%)}
+.card{background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 55%,#be123c 100%)}
 </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased bg-dots min-h-[100dvh]">
+<body class="text-slate-100 font-sans antialiased bg-dots min-h-[100dvh]">
 <div class="max-w-md mx-auto min-h-[100dvh] flex flex-col relative">
 
 <!-- LOGIN -->
 <section id="vLogin" class="flex-1 flex flex-col justify-center p-6">
   <div class="text-center mb-7">
-    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/25"><i class="fa-solid fa-credit-card text-2xl text-white"></i></div>
+    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/25"><i class="fa-solid fa-credit-card text-2xl text-white"></i></div>
     <h1 class="text-2xl font-extrabold tracking-tight">Amba Pay</h1>
     <p class="text-sm text-slate-400 mt-1">ATM Digital untuk pelanggan Warung Amba</p>
   </div>
   <form onsubmit="login(event)" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 space-y-3">
-    <input id="lUser" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" placeholder="Username" required autocomplete="username">
-    <input id="lPin" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'')" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-lg font-mono tracking-[.5em] focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" placeholder="PIN 6 angka" required autocomplete="current-password">
+    <input id="lUser" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20" placeholder="Username" required autocomplete="username">
+    <input id="lPin" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'')" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-lg font-mono tracking-[.5em] focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20" placeholder="PIN 6 angka" required autocomplete="current-password">
     <div id="lMsg" class="text-xs text-rose-400 min-h-[1rem]"></div>
-    <button class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold transition">Masuk ATM</button>
+    <button class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold transition">Masuk ATM</button>
   </form>
-  <a href="index.html" class="text-center text-xs text-slate-400 hover:text-emerald-400 mt-5">Belum punya akun? Daftar di toko, saldo awal Rp 25.000</a>
+  <a href="index.html" class="text-center text-xs text-slate-400 hover:text-red-400 mt-5">Belum punya akun? Daftar di toko, saldo awal Rp 25.000</a>
 </section>
 
 <!-- APP -->
 <section id="vApp" class="hidden flex-1 flex flex-col">
   <header class="px-5 pt-5 pb-3 flex items-center justify-between">
     <div><div class="text-xs text-slate-400">Selamat datang</div><div id="hName" class="font-bold"></div></div>
-    <div class="flex gap-2"><a href="index.html" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-emerald-400" aria-label="Ke toko"><i class="fa-solid fa-store"></i></a>
+    <div class="flex gap-2"><a href="index.html" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-red-400" aria-label="Ke toko"><i class="fa-solid fa-store"></i></a>
     <button onclick="logout()" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-rose-400" aria-label="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button></div>
   </header>
   <div id="content" class="flex-1 overflow-y-auto px-5 pb-28"></div>
@@ -58,10 +58,10 @@ const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let acc=null,txs=[],tab='home',stream=null,raf=null,ch=null,busy=false;
-const inp='w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20';
+const inp='w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-600 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20';
 const pinInp=`<input id="pin" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\\D/g,'')" class="${inp} text-lg font-mono tracking-[.5em] text-center" placeholder="PIN">`;
 
-function toast(m,ok=true){const t=document.createElement('div');t.className=`px-4 py-3 rounded-xl text-sm font-medium shadow-xl border ${ok?'bg-emerald-950 border-emerald-500/40 text-emerald-200':'bg-rose-950 border-rose-500/40 text-rose-200'}`;t.textContent=m;$('toasts').appendChild(t);setTimeout(()=>t.remove(),3000)}
+function toast(m,ok=true){const t=document.createElement('div');t.className=`px-4 py-3 rounded-xl text-sm font-medium shadow-xl border ${ok?'bg-green-950 border-green-500/40 text-green-200':'bg-rose-950 border-rose-500/40 text-rose-200'}`;t.textContent=m;$('toasts').appendChild(t);setTimeout(()=>t.remove(),3000)}
 function sheet(h){$('sheetBox').innerHTML=h;$('sheet').classList.remove('hidden')}
 function closeSheet(){$('sheet').classList.add('hidden');busy=false}
 
@@ -90,23 +90,23 @@ function subscribe(){
 function go(t){
   if(tab==='scan'&&t!=='scan')stopCam();tab=t;
   const items=[['home','fa-house','Beranda'],['scan','fa-qrcode','Scan QRIS'],['kirim','fa-paper-plane','Transfer'],['mutasi','fa-clock-rotate-left','Mutasi']];
-  $('nav').innerHTML=items.map(([k,i,l])=>`<button onclick="go('${k}')" class="py-3 flex flex-col items-center gap-1 ${t===k?'text-emerald-400':'text-slate-400'}"><i class="fa-solid ${i} text-base"></i>${l}</button>`).join('');
+  $('nav').innerHTML=items.map(([k,i,l])=>`<button onclick="go('${k}')" class="py-3 flex flex-col items-center gap-1 ${t===k?'text-red-400':'text-slate-400'}"><i class="fa-solid ${i} text-base"></i>${l}</button>`).join('');
   ({home:vHome,scan:vScan,kirim:vKirim,mutasi:vMutasi})[t]();
 }
-const txRow=t=>`<div class="flex items-center gap-3 py-3 border-b border-slate-800/70 last:border-0"><div class="w-10 h-10 rounded-xl flex items-center justify-center ${t.tipe==='masuk'?'bg-emerald-500/15 text-emerald-400':'bg-rose-500/15 text-rose-400'}"><i class="fa-solid ${t.tipe==='masuk'?'fa-arrow-down':'fa-arrow-up'} text-sm"></i></div>
+const txRow=t=>`<div class="flex items-center gap-3 py-3 border-b border-slate-800/70 last:border-0"><div class="w-10 h-10 rounded-xl flex items-center justify-center ${t.tipe==='masuk'?'bg-green-500/15 text-green-400':'bg-red-500/15 text-red-400'}"><i class="fa-solid ${t.tipe==='masuk'?'fa-arrow-down':'fa-arrow-up'} text-sm"></i></div>
  <div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(t.judul)}</div><div class="text-[11px] text-slate-500 truncate">${esc(t.sub||'')} · ${new Date(t.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div>
- <div class="text-sm font-mono font-bold ${t.tipe==='masuk'?'text-emerald-400':'text-slate-200'}">${t.tipe==='masuk'?'+':'−'}${Number(t.nominal).toLocaleString('id-ID')}</div></div>`;
+ <div class="text-sm font-mono font-bold ${t.tipe==='masuk'?'text-green-400':'text-slate-200'}">${t.tipe==='masuk'?'+':'−'}${Number(t.nominal).toLocaleString('id-ID')}</div></div>`;
 
 function vHome(){
   const k=acc.no_kartu.replace(/(\d{4})(\d{4})(\d{4})(\d{4})/,'$1 •••• •••• $4');
-  $('content').innerHTML=`<div class="card rounded-3xl p-5 shadow-xl shadow-emerald-950/40">
+  $('content').innerHTML=`<div class="card rounded-3xl p-5 shadow-xl shadow-red-950/40">
     <div class="flex justify-between items-center"><div class="w-10 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></div><span class="font-extrabold text-sm tracking-wide">AMBA PAY</span></div>
-    <div class="mt-6 text-xs text-emerald-100/80">Saldo aktif</div><div class="text-3xl font-extrabold font-mono tracking-tight">${rp(acc.saldo)}</div>
-    <div class="flex justify-between items-end mt-6 text-xs"><div><div class="text-emerald-100/70">Pemilik</div><div class="font-bold uppercase">${esc(acc.nama)}</div></div><div class="text-right"><div class="text-emerald-100/70">Kartu · Rek ${esc(acc.no_rekening)}</div><div class="font-mono font-bold">${k}</div></div></div></div>
+    <div class="mt-6 text-xs text-red-100/80">Saldo aktif</div><div class="text-3xl font-extrabold font-mono tracking-tight">${rp(acc.saldo)}</div>
+    <div class="flex justify-between items-end mt-6 text-xs"><div><div class="text-red-100/70">Pemilik</div><div class="font-bold uppercase">${esc(acc.nama)}</div></div><div class="text-right"><div class="text-red-100/70">Kartu · Rek ${esc(acc.no_rekening)}</div><div class="font-mono font-bold">${k}</div></div></div></div>
   <div class="grid grid-cols-2 gap-3 mt-4">
-    <button onclick="go('scan')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500 transition text-left"><i class="fa-solid fa-qrcode text-emerald-400 text-xl mb-2"></i><div class="font-semibold text-sm">Scan QRIS</div><div class="text-[11px] text-slate-500">Bayar belanja di toko</div></button>
-    <button onclick="go('kirim')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500 transition text-left"><i class="fa-solid fa-paper-plane text-emerald-400 text-xl mb-2"></i><div class="font-semibold text-sm">Transfer</div><div class="text-[11px] text-slate-500">Kirim ke sesama pengguna</div></button></div>
-  <div class="mt-5 flex justify-between items-center"><h2 class="font-bold">Transaksi terakhir</h2><button onclick="go('mutasi')" class="text-xs text-emerald-400">Lihat semua</button></div>
+    <button onclick="go('scan')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-red-500 transition text-left"><i class="fa-solid fa-qrcode text-red-400 text-xl mb-2"></i><div class="font-semibold text-sm">Scan QRIS</div><div class="text-[11px] text-slate-500">Bayar belanja di toko</div></button>
+    <button onclick="go('kirim')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-red-500 transition text-left"><i class="fa-solid fa-paper-plane text-red-400 text-xl mb-2"></i><div class="font-semibold text-sm">Transfer</div><div class="text-[11px] text-slate-500">Kirim ke sesama pengguna</div></button></div>
+  <div class="mt-5 flex justify-between items-center"><h2 class="font-bold">Transaksi terakhir</h2><button onclick="go('mutasi')" class="text-xs text-red-400">Lihat semua</button></div>
   <div class="mt-1">${txs.slice(0,5).map(txRow).join('')||'<p class="text-sm text-slate-500 py-6 text-center">Belum ada transaksi.</p>'}</div>`;
 }
 function vMutasi(){$('content').innerHTML=`<h2 class="font-bold text-lg mb-2">Mutasi rekening</h2>${txs.map(txRow).join('')||'<p class="text-sm text-slate-500 py-10 text-center">Belum ada transaksi.</p>'}`}
@@ -115,7 +115,7 @@ function vMutasi(){$('content').innerHTML=`<h2 class="font-bold text-lg mb-2">Mu
 function vScan(){
   $('content').innerHTML=`<h2 class="font-bold text-lg">Scan QRIS</h2><p class="text-xs text-slate-400 mb-3">Arahkan kamera ke kode QRIS di halaman pembayaran toko.</p>
   <div class="relative aspect-square rounded-3xl overflow-hidden bg-black border border-slate-800"><video id="cam" class="w-full h-full object-cover" playsinline muted></video><canvas id="cv" class="hidden"></canvas>
-   <div class="absolute inset-8 border-2 border-emerald-400/70 rounded-2xl pointer-events-none"><div class="scanline absolute left-0 right-0 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div></div>
+   <div class="absolute inset-8 border-2 border-red-400/70 rounded-2xl pointer-events-none"><div class="scanline absolute left-0 right-0 h-0.5 bg-red-400 shadow-[0_0_12px_#f87171]"></div></div>
    <div id="camMsg" class="absolute inset-x-0 bottom-3 text-center text-xs text-slate-300"></div></div>
   <div class="mt-4"><label class="text-xs text-slate-400">Kamera tidak tersedia? Tempel kode QRIS</label><div class="flex gap-2 mt-1.5"><input id="manual" class="${inp} font-mono" placeholder="WPAY1|ORD-…"><button onclick="handleCode($('manual').value.trim())" class="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Cek</button></div></div>`;
   startCam();
@@ -146,7 +146,7 @@ async function handleCode(code){
   sheet(`<div class="text-center"><div class="text-xs text-slate-400">Bayar ke Warung Amba</div><div class="text-3xl font-extrabold font-mono mt-1">${rp(o.total)}</div><div class="text-xs text-slate-500 mt-1">Pesanan #${esc(oid)} · ${(o.items||[]).map(i=>esc(i.nama)+' ×'+i.qty).join(', ')}</div></div>
    <div class="flex justify-between text-sm mt-4 p-3 rounded-xl bg-slate-950"><span class="text-slate-400">Saldo kamu</span><span class="font-mono ${kurang?'text-rose-400':''}">${rp(acc.saldo)}</span></div>
    ${kurang?`<p class="text-sm text-rose-300 mt-3">Saldo tidak cukup. Kurangi isi keranjang atau pilih pembayaran tunai di toko.</p><button onclick="closeSheet();go('scan')" class="w-full mt-4 py-3 rounded-xl bg-slate-800 font-semibold">Tutup</button>`
-   :`<div class="mt-4">${pinInp}<div id="pMsg" class="text-xs text-rose-400 min-h-[1rem] mt-1 text-center"></div></div><div class="grid grid-cols-2 gap-2 mt-2"><button onclick="closeSheet();go('scan')" class="py-3 rounded-xl bg-slate-800 font-semibold">Batal</button><button id="payBtn" onclick='payQris(${JSON.stringify({id:oid,total:o.total})})' class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold">Bayar</button></div>`}`);
+   :`<div class="mt-4">${pinInp}<div id="pMsg" class="text-xs text-rose-400 min-h-[1rem] mt-1 text-center"></div></div><div class="grid grid-cols-2 gap-2 mt-2"><button onclick="closeSheet();go('scan')" class="py-3 rounded-xl bg-slate-800 font-semibold">Batal</button><button id="payBtn" onclick='payQris(${JSON.stringify({id:oid,total:o.total})})' class="py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Bayar</button></div>`}`);
 }
 async function payQris(o){
   const pin=$('pin').value;if(pin!==acc.pin)return $('pMsg').textContent='PIN salah.';
@@ -163,7 +163,7 @@ async function payQris(o){
     closeSheet();return toast('Saldo berubah saat memproses. Coba scan lagi.',false)}
   acc=a[0];
   await sb.from('atm_transactions').insert([{username:acc.username,tipe:'keluar',judul:'Bayar QRIS Warung Amba',sub:'Pesanan #'+o.id,nominal:o.total,saldo_akhir:acc.saldo}]);
-  sheet(`<div class="text-center py-4"><div class="w-20 h-20 rounded-full bg-emerald-500/15 border border-emerald-500/40 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-check text-3xl text-emerald-400"></i></div><h2 class="text-xl font-bold">Pembayaran berhasil</h2><div class="text-2xl font-extrabold font-mono mt-2">${rp(o.total)}</div><div class="text-xs text-slate-500 mt-1">Sisa saldo ${rp(acc.saldo)}</div><button onclick="closeSheet();go('home')" class="w-full mt-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold">Selesai</button></div>`);
+  sheet(`<div class="text-center py-4"><div class="w-20 h-20 rounded-full bg-green-500/15 border border-green-500/40 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-check text-3xl text-green-400"></i></div><h2 class="text-xl font-bold">Pembayaran berhasil</h2><div class="text-2xl font-extrabold font-mono mt-2">${rp(o.total)}</div><div class="text-xs text-slate-500 mt-1">Sisa saldo ${rp(acc.saldo)}</div><button onclick="closeSheet();go('home')" class="w-full mt-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Selesai</button></div>`);
 }
 
 /* ---------- transfer ---------- */
@@ -172,7 +172,7 @@ function vKirim(){
    <input id="tUser" class="${inp}" placeholder="Username penerima" required>
    <input id="tNom" type="number" min="1000" step="500" class="${inp} font-mono" placeholder="Nominal (min. Rp 1.000)" required>
    ${pinInp}<div id="tMsg" class="text-xs text-rose-400 min-h-[1rem]"></div>
-   <button class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold">Kirim</button></form>`;
+   <button class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Kirim</button></form>`;
 }
 async function kirim(e){
   e.preventDefault();const to=$('tUser').value.trim().toLowerCase(),nom=parseInt($('tNom').value,10),m=$('tMsg');

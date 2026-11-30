@@ -84,6 +84,28 @@
     .filter-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 20px; background: #fff; font-size: 11px; font-weight: bold; cursor: pointer; color: #555; white-space: nowrap; }
     .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   </style>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style id="tema-merah">
+:root{--bg:#020617;--card-bg:#0f172a;--text:#f1f5f9;--border:#1e293b;--primary:#ef4444}
+*{font-family:Inter,sans-serif!important}
+body{color:var(--text);background:radial-gradient(900px 420px at 90% -8%,rgba(220,38,38,.30),transparent 60%),radial-gradient(700px 380px at -10% 0%,rgba(244,63,94,.16),transparent 60%),#020617!important;background-attachment:fixed}
+.saldo-amount,code{font-family:"JetBrains Mono",monospace!important}
+.btn-back{background:#1e293b;color:#cbd5e1;border-radius:12px}
+.atm-card{background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 55%,#be123c 100%);border-radius:24px;box-shadow:0 12px 30px rgba(127,29,29,.45)}
+.action-btn,.panel-box,.modal-content{background:rgba(15,23,42,.92);border:1px solid #1e293b;border-radius:18px;box-shadow:none}
+.action-btn:hover{border-color:#ef4444}.action-label{color:#cbd5e1}
+.rek-row{border-bottom:1px dashed #334155}.mutasi-item{border-bottom:1px solid #1e293b}
+.btn-copy{background:rgba(239,68,68,.15);color:#fca5a5}
+.form-control{background:#020617;border:1px solid #334155;color:#f1f5f9;border-radius:12px}.form-control:focus{outline:none;border-color:#ef4444}
+.btn{border-radius:12px}.btn-primary{background:linear-gradient(90deg,#dc2626,#e11d48)}
+.filter-btn{background:#0f172a;border-color:#334155;color:#cbd5e1}.filter-btn.active{background:#dc2626;border-color:#ef4444;color:#fff}
+.badge-in{background:rgba(34,197,94,.15);color:#4ade80}.badge-out{background:rgba(239,68,68,.15);color:#fca5a5}
+.modal-overlay{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+h3,h4{color:#f1f5f9!important}small{color:#94a3b8!important}
+[style*="color: #666"],[style*="color: #333"],[style*="color:#666"]{color:#94a3b8!important}
+input,select,textarea{background:#020617;color:#f1f5f9;border:1px solid #334155!important;border-radius:12px}
+</style>
 </head>
 <body>
 
@@ -93,7 +115,7 @@
       <h3 style="color: var(--primary); font-weight: 800;">🏦 M-Banking Warung</h3>
       <small style="color: #666;">Akses Khusus Pemilik Toko (Live Supabase)</small>
     </div>
-    <a href="index.html" class="btn-back">← Kembali ke Toko</a>
+    <a href="owner.html" class="btn-back">← Panel Owner</a>
   </div>
 
   <div class="atm-card">
@@ -263,7 +285,7 @@
   window.onload = async function() {
     if (!sesiToko || sesiToko.role !== "admin") {
       alert("Akses ditolak. Halaman M-Banking ini khusus untuk Pemilik Toko (Juragan).");
-      window.location.href = "index.html";
+      window.location.href = "owner.html";
       return;
     }
     document.getElementById("mbank-owner").innerText = sesiToko.name.toUpperCase();

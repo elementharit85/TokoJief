@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kasir Admin · Warung Amba</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="core.js"></script>
+</head>
+<body class="text-slate-100 font-sans antialiased min-h-screen">
+<script>
+boot({title:'Kasir Admin',sub:'Verifikasi pembayaran, kelola produk dan stok',icon:'fa-cash-register',roles:['kasir'],tabs:[
+['pesanan','Pesanan','fa-receipt',el=>viewPesanan(el,{act:1})],
+['produk','Produk','fa-box',el=>viewProduk(el,{add:1,edit:1})],
+['pasokan','Pasokan','fa-truck',viewPasokan]
+]});
+</script>
+</body>
+</html>
