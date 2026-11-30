@@ -17,8 +17,8 @@ function viewKirim(el){
     d.status==='Dikirim'?`<div class="flex gap-1.5">${owner?`<button onclick="terimaPasokan(${d.id})" class="${C.ok}">Terima</button>`:''}<button onclick="doDel('supplier_deliveries',${d.id})" class="${C.bad}">Batalkan</button></div>`:'']),'Belum ada kiriman. Buat surat jalan pertama.');
 }
 function formKirim(){
-  formModal('Surat jalan pengiriman',[{k:'b',l:'Nama barang'},{k:'j',l:'Jumlah (unit)',type:'number',min:1},{k:'h',l:'Harga beli per unit (Rp)',type:'number',min:0}],async v=>{
-    const {error}=await sb.from('supplier_deliveries').insert([{resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,nama_barang:v.b,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim'}]);
+  formModal('Surat jalan pengiriman',[{k:'b',l:'Nama barang'},{k:'k',l:'Nama kurir',v:S.me.name},{k:'j',l:'Jumlah (unit)',type:'number',min:1},{k:'h',l:'Harga beli per unit (Rp)',type:'number',min:0}],async v=>{
+    const {error}=await sb.from('supplier_deliveries').insert([{resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,kurir:v.k,nama_barang:v.b,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim'}]);
     if(error)return error.message;toast('Surat jalan terkirim ke toko');await loadAll();go(S.tab)});
 }
 function formDaftar(){
