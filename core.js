@@ -1,4 +1,4 @@
-/* Warung Amba · core bersama untuk owner.html, kasir.html, karyawan.html, supplier.html */
+/* Toko Jief · core bersama untuk owner.html, kasir.html, karyawan.html, supplier.html */
 tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}};
 (function(){
   document.documentElement.className='dark';
@@ -58,7 +58,7 @@ const tbl=(heads,rows,empty='Belum ada data.')=>`<div class="${C.card} overflow-
 
 /* ---------- login & shell ---------- */
 async function boot(cfg){
-  S.cfg=cfg;document.title=cfg.title+' · Warung Amba';
+  S.cfg=cfg;document.title=cfg.title+' · Toko Jief';
   let me=null;try{me=JSON.parse(localStorage.getItem('aktif_user')||'null')}catch(e){}
   const ok=u=>u&&(u.role==='admin'||cfg.roles.includes(u.role));
   if(!ok(me))return loginScreen(cfg,me?'Akun ini tidak punya akses ke halaman '+cfg.title+'.':'');
