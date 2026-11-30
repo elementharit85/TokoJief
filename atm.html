@@ -46,7 +46,7 @@
     <button onclick="logout()" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-rose-400" aria-label="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button></div>
   </header>
   <div id="content" class="flex-1 overflow-y-auto px-5 pb-28"></div>
-  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-4 text-[11px] font-semibold z-20" id="nav"></nav>
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-slate-900/95 backdrop-blur border-t border-slate-800 grid grid-cols-5 text-[10px] font-semibold z-20" id="nav"></nav>
 </section>
 
 <div id="sheet" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target===this)closeSheet()"><div id="sheetBox" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-3xl p-5 max-h-[92dvh] overflow-y-auto"></div></div>
@@ -84,15 +84,16 @@ async function loadTx(){const {data}=await sb.from('atm_transactions').select('*
 function subscribe(){
   ch=sb.channel('atm-'+acc.username)
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'atm_accounts',filter:'username=eq.'+acc.username},p=>{acc=p.new;if(tab==='home'||tab==='mutasi')go(tab)})
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'atm_transactions',filter:'username=eq.'+acc.username},p=>{txs.unshift(p.new);if(p.new.tipe==='masuk'&&p.new.judul!=='Bonus pendaftaran')toast('Dana masuk '+rp(p.new.nominal));if(tab==='home'||tab==='mutasi')go(tab)}).subscribe();
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'atm_transactions',filter:'username=eq.'+acc.username},p=>{txs.unshift(p.new);if(p.new.tipe==='masuk'&&p.new.judul!=='Bonus pendaftaran')toast('Dana masuk '+rp(p.new.nominal));if(tab==='home'||tab==='mutasi')go(tab)})
+   .on('postgres_changes',{event:'*',schema:'public',table:'atm_topups',filter:'username=eq.'+acc.username},p=>{if(p.eventType==='UPDATE'){if(p.new.status==='Disetujui')toast('Top up '+rp(p.new.nominal)+' disetujui kasir');if(p.new.status==='Ditolak')toast('Top up ditolak kasir',false)}if(tab==='topup')vTopup()}).subscribe();
 }
 
 /* ---------- navigasi ---------- */
 function go(t){
   if(tab==='scan'&&t!=='scan')stopCam();tab=t;
-  const items=[['home','fa-house','Beranda'],['scan','fa-qrcode','Scan QRIS'],['kirim','fa-paper-plane','Transfer'],['mutasi','fa-clock-rotate-left','Mutasi']];
+  const items=[['home','fa-house','Beranda'],['scan','fa-qrcode','Scan QRIS'],['topup','fa-circle-plus','Top up'],['kirim','fa-paper-plane','Transfer'],['mutasi','fa-clock-rotate-left','Mutasi']];
   $('nav').innerHTML=items.map(([k,i,l])=>`<button onclick="go('${k}')" class="py-3 flex flex-col items-center gap-1 ${t===k?'text-red-400':'text-slate-400'}"><i class="fa-solid ${i} text-base"></i>${l}</button>`).join('');
-  ({home:vHome,scan:vScan,kirim:vKirim,mutasi:vMutasi})[t]();
+  ({home:vHome,scan:vScan,topup:vTopup,kirim:vKirim,mutasi:vMutasi})[t]();
 }
 const txRow=t=>`<div class="flex items-center gap-3 py-3 border-b border-slate-800/70 last:border-0"><div class="w-10 h-10 rounded-xl flex items-center justify-center ${t.tipe==='masuk'?'bg-green-500/15 text-green-400':'bg-red-500/15 text-red-400'}"><i class="fa-solid ${t.tipe==='masuk'?'fa-arrow-down':'fa-arrow-up'} text-sm"></i></div>
  <div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(t.judul)}</div><div class="text-[11px] text-slate-500 truncate">${esc(t.sub||'')} · ${new Date(t.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div>
@@ -104,9 +105,10 @@ function vHome(){
     <div class="flex justify-between items-center"><div class="w-10 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></div><span class="font-extrabold text-sm tracking-wide">AMBA PAY</span></div>
     <div class="mt-6 text-xs text-red-100/80">Saldo aktif</div><div class="text-3xl font-extrabold font-mono tracking-tight">${rp(acc.saldo)}</div>
     <div class="flex justify-between items-end mt-6 text-xs"><div><div class="text-red-100/70">Pemilik</div><div class="font-bold uppercase">${esc(acc.nama)}</div></div><div class="text-right"><div class="text-red-100/70">Kartu · Rek ${esc(acc.no_rekening)}</div><div class="font-mono font-bold">${k}</div></div></div></div>
-  <div class="grid grid-cols-2 gap-3 mt-4">
-    <button onclick="go('scan')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-red-500 transition text-left"><i class="fa-solid fa-qrcode text-red-400 text-xl mb-2"></i><div class="font-semibold text-sm">Scan QRIS</div><div class="text-[11px] text-slate-500">Bayar belanja di toko</div></button>
-    <button onclick="go('kirim')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-red-500 transition text-left"><i class="fa-solid fa-paper-plane text-red-400 text-xl mb-2"></i><div class="font-semibold text-sm">Transfer</div><div class="text-[11px] text-slate-500">Kirim ke sesama pengguna</div></button></div>
+  <div class="grid grid-cols-3 gap-3 mt-4">
+    <button onclick="go('scan')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-red-500 transition text-left"><i class="fa-solid fa-qrcode text-red-400 text-xl mb-2"></i><div class="font-semibold text-sm">Scan QRIS</div><div class="text-[11px] text-slate-500">Bayar di toko</div></button>
+    <button onclick="go('topup')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-red-500 transition text-left"><i class="fa-solid fa-circle-plus text-red-400 text-xl mb-2"></i><div class="font-semibold text-sm">Top up</div><div class="text-[11px] text-slate-500">Isi saldo</div></button>
+    <button onclick="go('kirim')" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-red-500 transition text-left"><i class="fa-solid fa-paper-plane text-red-400 text-xl mb-2"></i><div class="font-semibold text-sm">Transfer</div><div class="text-[11px] text-slate-500">Ke pengguna lain</div></button></div>
   <div class="mt-5 flex justify-between items-center"><h2 class="font-bold">Transaksi terakhir</h2><button onclick="go('mutasi')" class="text-xs text-red-400">Lihat semua</button></div>
   <div class="mt-1">${txs.slice(0,5).map(txRow).join('')||'<p class="text-sm text-slate-500 py-6 text-center">Belum ada transaksi.</p>'}</div>`;
 }
@@ -183,6 +185,24 @@ async function payQris(o){
   acc=a[0];
   await sb.from('atm_transactions').insert([{username:acc.username,tipe:'keluar',judul:'Bayar QRIS Warung Amba',sub:'Pesanan #'+o.id,nominal:o.total,saldo_akhir:acc.saldo}]);
   sheet(`<div class="text-center py-4"><div class="w-20 h-20 rounded-full bg-green-500/15 border border-green-500/40 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-check text-3xl text-green-400"></i></div><h2 class="text-xl font-bold">Pembayaran berhasil</h2><div class="text-2xl font-extrabold font-mono mt-2">${rp(o.total)}</div><div class="text-xs text-slate-500 mt-1">Sisa saldo ${rp(acc.saldo)}</div><button onclick="closeSheet();go('home')" class="w-full mt-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Selesai</button></div>`);
+}
+
+/* ---------- top up ---------- */
+const tpCls=s=>s==='Disetujui'?'bg-green-500/15 text-green-400':s==='Ditolak'?'bg-red-500/15 text-red-300':'bg-amber-500/15 text-amber-400';
+async function vTopup(){
+  const {data}=await sb.from('atm_topups').select('*').eq('username',acc.username).order('created_at',{ascending:false}).limit(10);
+  if(tab!=='topup')return;
+  $('content').innerHTML=`<h2 class="font-bold text-lg">Top up saldo</h2><p class="text-xs text-slate-400 mb-3">Ajukan nominal, lalu setor tunai ke kasir Warung Amba dengan menyebut kode top up. Saldo masuk otomatis setelah kasir menyetujui.</p>
+  <div class="grid grid-cols-4 gap-2 mb-3">${[10000,25000,50000,100000].map(n=>`<button type="button" onclick="$('tpNom').value=${n}" class="py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-red-500 text-xs font-mono font-bold">${n/1000}rb</button>`).join('')}</div>
+  <form onsubmit="ajukanTopup(event)" class="space-y-3"><input id="tpNom" type="number" min="10000" max="1000000" step="1000" class="${inp} font-mono" placeholder="Nominal (Rp 10.000 – 1.000.000)" required><button class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Ajukan top up</button></form>
+  <h3 class="font-bold mt-6 mb-1">Riwayat pengajuan</h3>${(data||[]).map(t=>`<div class="flex items-center justify-between py-3 border-b border-slate-800/70"><div><div class="text-sm font-mono font-bold">TOPUP-${t.id}</div><div class="text-[11px] text-slate-500">${new Date(t.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div><div class="text-right"><div class="text-sm font-mono font-bold">${rp(t.nominal)}</div><span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${tpCls(t.status)}">${esc(t.status)}</span></div></div>`).join('')||'<p class="text-sm text-slate-500 py-6 text-center">Belum ada pengajuan.</p>'}`;
+}
+async function ajukanTopup(e){
+  e.preventDefault();const n=parseInt($('tpNom').value,10);
+  if(!(n>=10000&&n<=1000000))return toast('Nominal Rp 10.000 sampai Rp 1.000.000',false);
+  const {data,error}=await sb.from('atm_topups').insert([{username:acc.username,nama:acc.nama,nominal:n,status:'Menunggu'}]).select();
+  if(error)return toast('Gagal: '+error.message+' (jalankan setup_topup.sql)',false);
+  toast('Pengajuan terkirim. Kode TOPUP-'+data[0].id);vTopup();
 }
 
 /* ---------- transfer ---------- */
