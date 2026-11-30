@@ -45,3 +45,15 @@ end $$;
 -- Foto produk / sample dari pemasok (disimpan sebagai gambar kecil berbentuk teks)
 alter table products            add column if not exists gambar text;
 alter table supplier_deliveries add column if not exists gambar text;
+
+-- ============================================================
+-- Perbaikan error: violates check constraint "profiles_role_check"
+-- Izinkan semua peran baru. Status juga dilonggarkan agar tidak bentrok.
+-- ============================================================
+alter table profiles drop constraint if exists profiles_role_check;
+alter table profiles add  constraint profiles_role_check
+  check (role in ('admin','kasir','karyawan','user','supplier','customer'));
+
+alter table profiles drop constraint if exists profiles_status_check;
+alter table profiles add  constraint profiles_status_check
+  check (status in ('aktif','pending','ditolak'));
