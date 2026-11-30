@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Toko Jieft</title>
+<title>Warung Amba Mart</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -29,7 +29,7 @@ tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans
   <div class="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
     <div class="flex items-center gap-2 shrink-0">
       <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-lg shadow-red-500/20"><i class="fa-solid fa-basket-shopping text-white"></i></div>
-      <div class="hidden sm:block leading-tight"><div class="font-extrabold tracking-tight">Toko Jieft</div><div class="text-[11px] text-red-400 font-medium">Mart 24 Jam</div></div>
+      <div class="hidden sm:block leading-tight"><div class="font-extrabold tracking-tight">Warung Amba</div><div class="text-[11px] text-red-400 font-medium">Mart 24 Jam</div></div>
     </div>
     <div class="relative flex-1 max-w-xl">
       <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
@@ -111,7 +111,7 @@ function renderGrid(){
   $('grid').innerHTML=l.map(i=>{
     const habis=i.stok<=0,low=!habis&&i.stok<=min(i),inC=cart.find(c=>c.id===i.id);
     return `<div id="p${i.id}" class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 flex flex-col">
-      <div class="h-24 rounded-xl bg-slate-950 flex items-center justify-center text-5xl mb-3 ${habis?'opacity-40':''}">${esc(i.icon||'📦')}</div>
+      <div class="h-24 rounded-xl bg-slate-950 flex items-center justify-center text-5xl mb-3 overflow-hidden ${habis?'opacity-40':''}">${i.gambar?`<img src="${esc(i.gambar)}" alt="${esc(i.nama)}" class="w-full h-full object-cover">`:esc(i.icon||'📦')}</div>
       <div class="text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5rem]">${esc(i.nama)}</div>
       <div class="font-mono font-bold text-red-400 mt-1">${rp(i.harga)}</div>
       <div class="text-[11px] mb-3 ${habis?'text-rose-400':low?'text-amber-400':'text-slate-500'}">${habis?'Stok habis':low?'Sisa '+i.stok:'Stok '+i.stok}</div>
@@ -131,7 +131,7 @@ function updateBar(){const n=cart.reduce((s,c)=>s+c.qty,0);$('cartBar').classLis
 function openCart(){
   if(!cart.length)return;const t=calc();
   modal(head('Keranjang belanja',cart.length+' jenis barang')+`<div class="px-5 space-y-3">
-    ${cart.map(c=>`<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center text-2xl">${esc(c.icon||'📦')}</div><div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(c.nama)}</div><div class="text-xs text-slate-400 font-mono">${rp(c.harga)}</div></div>
+    ${cart.map(c=>`<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center text-2xl overflow-hidden">${c.gambar?`<img src="${esc(c.gambar)}" alt="" class="w-full h-full object-cover">`:esc(c.icon||'📦')}</div><div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(c.nama)}</div><div class="text-xs text-slate-400 font-mono">${rp(c.harga)}</div></div>
       <div class="flex items-center gap-2"><button onclick="chQty(${c.id},-1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Kurangi">−</button><span class="w-5 text-center text-sm font-mono">${c.qty}</span><button onclick="chQty(${c.id},1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Tambah">+</button></div></div>`).join('')}
     <div class="flex gap-2 pt-2"><input id="vIn" class="${inp} font-mono uppercase" placeholder="Kode voucher"><button onclick="pakaiVoucher()" class="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Pakai</button></div>
     <div id="vMsg" class="text-xs ${vPasang?'text-red-400':''}">${vPasang?`Voucher ${vPasang.kode} aktif, diskon ${vPasang.diskon}%`:''}</div>
@@ -223,7 +223,7 @@ async function checkout(){
   if(!me){afterLogin=()=>openCart();return openAuth('daftar')}
   if(me.role!=='customer')return toast('Gunakan akun pelanggan untuk berbelanja',false);
   const t=calc(),id='ORD-'+Math.floor(100000+Math.random()*900000);
-  const {error}=await sb.from('orders').insert([{order_id:id,customer_user:me.username,customer_name:me.name,items:cart,subtotal:t.sub,diskon:t.pot,total:t.total,voucher_kode:vPasang?vPasang.kode:null,status:'Pending Pembayaran',metode_bayar:'',disetujui_oleh:null}]);
+  const {error}=await sb.from('orders').insert([{order_id:id,customer_user:me.username,customer_name:me.name,items:cart.map(({gambar,...r})=>r),subtotal:t.sub,diskon:t.pot,total:t.total,voucher_kode:vPasang?vPasang.kode:null,status:'Pending Pembayaran',metode_bayar:'',disetujui_oleh:null}]);
   if(error)return toast('Pesanan gagal: '+error.message,false);
   for(const it of cart){const p=prods.find(b=>b.id===it.id);await sb.from('products').update({stok:Math.max(0,(p?p.stok:0)-it.qty)}).eq('id',it.id)}
   cart=[];vPasang=null;updateBar();renderGrid();
@@ -239,7 +239,7 @@ function openPay(o,tab='qris'){
       <button onclick='openPay(${JSON.stringify(o)},"tunai")' class="py-2 rounded-lg ${!qris?'bg-slate-800':'text-slate-400'}"><i class="fa-solid fa-money-bill mr-1.5"></i>Tunai</button></div>
     <div id="payBody">${qris?`
       <div class="flex flex-col items-center">
-        <div class="relative bg-white p-3 rounded-2xl"><div id="qrBox"></div><div class="scanline absolute left-2 right-2 h-0.5 bg-red-500/80 shadow-[0_0_10px_#ef4444]"></div></div>
+        <div class="relative bg-white p-5 rounded-2xl"><div id="qrBox"></div><div class="scanline absolute left-2 right-2 h-0.5 bg-red-500/80 shadow-[0_0_10px_#ef4444]"></div></div>
         <p class="text-sm text-slate-300 mt-4 text-center">Buka <a href="atm.html" target="_blank" class="text-red-400 font-semibold underline">ATM Digital</a>, pilih Scan, lalu arahkan kamera ke kode ini.</p>
         <p class="text-xs text-slate-500 mt-2">Berlaku <span id="cd" class="font-mono text-amber-400">10:00</span> · menunggu pembayaran…</p>
         <button onclick="navigator.clipboard.writeText(window._qr).then(()=>toast('Kode QRIS disalin'))" class="mt-3 text-xs text-slate-400 hover:text-red-400"><i class="fa-regular fa-copy mr-1"></i>Salin kode untuk ditempel di ATM</button></div>`
@@ -249,7 +249,7 @@ function openPay(o,tab='qris'){
 function startQris(o){
   const exp=Date.now()+10*60*1000;
   window._qr=['WPAY1',o.order_id,o.total,exp].join('|');
-  new QRCode($('qrBox'),{text:window._qr,width:208,height:208,colorDark:'#0f172a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+  new QRCode($('qrBox'),{text:window._qr,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
   payTimer=setInterval(()=>{const s=Math.max(0,Math.floor((exp-Date.now())/1000));const el=$('cd');if(el)el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(!s){stopPay();$('payBody').innerHTML=`<div class="text-center py-6"><p class="text-sm text-slate-300 mb-4">Kode QRIS kedaluwarsa.</p><button onclick='openPay(${JSON.stringify(o)})' class="${btnP}">Buat kode baru</button></div>`}},1000);
   const cek=r=>{if(r&&(r.status||'').includes('Lunas')){stopPay();paid(r)}};
   payCh=sb.channel('pay-'+o.order_id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:'order_id=eq.'+o.order_id},p=>cek(p.new)).subscribe();
