@@ -37,11 +37,23 @@ function closeModal(){$('ovl')&&$('ovl').classList.add('hidden')}
 const mhead=(t,s='')=>`<div class="flex items-start justify-between p-5 pb-3"><div><h2 class="text-lg font-bold">${t}</h2>${s?`<p class="text-xs text-slate-400 mt-0.5">${s}</p>`:''}</div><button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>`;
 function formModal(title,fields,onSubmit,label='Simpan',sub=''){
   modal(mhead(title,sub)+`<form id="fm" class="px-5 pb-5 space-y-3">${fields.map(f=>`<div><label class="text-xs text-slate-400 block mb-1">${f.l}</label>${
-    f.type==='select'?`<select id="f_${f.k}" class="${C.inp}">${f.opts.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(f.v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`
+    f.type==='file'?`<input id="f_${f.k}" type="file" accept="image/*" onchange="pickImg(this)" class="${C.inp} file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-xs file:text-slate-200"><img id="pv_${f.k}" src="${esc(f.v||'')}" alt="Pratinjau" class="${f.v?'':'hidden '}mt-2 h-24 rounded-xl border border-slate-700 object-cover">`:f.type==='select'?`<select id="f_${f.k}" class="${C.inp}">${f.opts.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(f.v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`
     :`<input id="f_${f.k}" type="${f.type||'text'}" value="${esc(f.v??'')}" ${f.req===false?'':'required'} ${f.min!==undefined?`min="${f.min}"`:''} placeholder="${esc(f.p||'')}" class="${C.inp}">`}</div>`).join('')}
     <div id="fmsg" class="text-xs text-red-400 min-h-[1rem]"></div><button class="${C.btn} w-full">${label}</button></form>`);
-  $('fm').onsubmit=async e=>{e.preventDefault();const o={};fields.forEach(f=>o[f.k]=$('f_'+f.k).value.trim());const err=await onSubmit(o);if(err)$('fmsg').textContent=err;else closeModal()};
+  $('fm').onsubmit=async e=>{e.preventDefault();const o={};fields.forEach(f=>o[f.k]=f.type==='file'?($('f_'+f.k).dataset.url||f.v||''):$('f_'+f.k).value.trim());const err=await onSubmit(o);if(err)$('fmsg').textContent=err;else closeModal()};
 }
+/* ---------- gambar: dikecilkan di browser (maks 480px) lalu disimpan sebagai teks ---------- */
+function pickImg(inp){
+  const f=inp.files[0];if(!f)return;
+  if(!f.type.startsWith('image/'))return toast('File harus berupa gambar',false);
+  if(f.size>8*1024*1024)return toast('Ukuran gambar maksimal 8 MB',false);
+  const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+    const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
+    inp.dataset.url=cv.toDataURL('image/jpeg',.72);const pv=$('pv_'+inp.id.slice(2));pv.src=inp.dataset.url;pv.classList.remove('hidden');URL.revokeObjectURL(u)};
+  im.onerror=()=>toast('Gambar tidak bisa dibaca',false);im.src=u;
+}
+const thumb=p=>p.gambar?`<img src="${esc(p.gambar)}" alt="" class="inline-block w-9 h-9 rounded-lg object-cover align-middle mr-1">`:`<span class="mr-1">${esc(p.icon||'📦')}</span>`;
 const tbl=(heads,rows,empty='Belum ada data.')=>`<div class="${C.card} overflow-x-auto"><table class="w-full text-sm min-w-[560px]"><thead><tr class="text-left text-xs text-slate-400 border-b border-slate-800">${heads.map(h=>`<th class="px-4 py-3 font-semibold">${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr class="border-b border-slate-800/60 last:border-0 align-top">${r.map(c=>`<td class="px-4 py-3">${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}" class="px-4 py-10 text-center text-slate-500">${empty}</td></tr>`}</tbody></table></div>`;
 
 /* ---------- login & shell ---------- */
@@ -112,17 +124,17 @@ function viewProduk(el,o){
 function paintProduk(){
   const o=S.po,l=S.P.filter(p=>p.nama.toLowerCase().includes(S.pq.toLowerCase()));
   $('pt').innerHTML=tbl(['Produk','Harga','Stok','Min','Status',''],l.map(p=>{const m=p.stok_min??0,st=p.stok<=0?pill('Habis','bg-red-500/15 text-red-300'):p.stok<=m?pill('Menipis','bg-amber-500/15 text-amber-400'):pill('Aman','bg-green-500/15 text-green-400');
-    return [`${esc(p.icon||'📦')} <strong>${esc(p.nama)}</strong>`,`<span class="font-mono">${rp(p.harga)}</span>`,`<strong class="font-mono">${p.stok}</strong>`,m,st,
+    return [`${thumb(p)} <strong>${esc(p.nama)}</strong>`,`<span class="font-mono">${rp(p.harga)}</span>`,`<strong class="font-mono">${p.stok}</strong>`,m,st,
     `<div class="flex gap-1.5 flex-wrap"><button onclick="addStok(${p.id})" class="${C.ok}">+ Stok</button>${o.edit||o.stock?`<button onclick="formProduk(${p.id})" class="${C.btn2}">Edit</button>`:''}${o.del?`<button onclick="delProduk(${p.id})" class="${C.bad}">Hapus</button>`:''}</div>`]}),'Produk tidak ditemukan.');
 }
 function formProduk(id){
   const p=id?S.P.find(x=>x.id===id):{},full=!S.po.stock;
-  formModal(id?'Edit produk':'Tambah produk',[...(full?[{k:'nama',l:'Nama produk',v:p.nama},{k:'harga',l:'Harga jual (Rp)',type:'number',min:0,v:p.harga},{k:'icon',l:'Ikon (emoji)',v:p.icon||'📦',req:false}]:[]),{k:'stok',l:'Stok',type:'number',min:0,v:p.stok??0},{k:'stok_min',l:'Batas stok minimum',type:'number',min:0,v:p.stok_min??5}],async v=>{
-    const d={stok:+v.stok,stok_min:+v.stok_min};if(full){d.nama=v.nama;d.harga=+v.harga;d.icon=v.icon||'📦'}
+  formModal(id?'Edit produk':'Tambah produk',[...(full?[{k:'nama',l:'Nama produk',v:p.nama},{k:'harga',l:'Harga jual (Rp)',type:'number',min:0,v:p.harga},{k:'icon',l:'Ikon (emoji)',v:p.icon||'📦',req:false}]:[]),{k:'gambar',l:'Foto / sample produk (opsional)',type:'file',v:p.gambar,req:false},{k:'stok',l:'Stok',type:'number',min:0,v:p.stok??0},{k:'stok_min',l:'Batas stok minimum',type:'number',min:0,v:p.stok_min??5}],async v=>{
+    const d={stok:+v.stok,stok_min:+v.stok_min};if(v.gambar)d.gambar=v.gambar;if(full){d.nama=v.nama;d.harga=+v.harga;d.icon=v.icon||'📦'}
     const {error}=id?await sb.from('products').update(d).eq('id',id):await sb.from('products').insert([d]);
     if(error)return error.message;toast('Produk tersimpan');await loadAll();go(S.tab)});
 }
-function addStok(id){const p=S.P.find(x=>x.id===id);formModal('Tambah stok',[{k:'n',l:p.nama+' · stok saat ini '+p.stok,type:'number',min:1,v:10}],async v=>{const {error}=await sb.from('products').update({stok:p.stok+ +v.n}).eq('id',id);if(error)return error.message;toast('Stok ditambah');await loadAll();go(S.tab)})}
+function addStok(id){const p=S.P.find(x=>x.id===id);formModal('Tambah stok',[{k:'n',l:p.nama+' · stok saat ini '+p.stok,type:'number',min:1,v:10},{k:'gambar',l:'Foto barang masuk (opsional)',type:'file',v:p.gambar,req:false}],async v=>{const {error}=await sb.from('products').update({stok:p.stok+ +v.n,...(v.gambar?{gambar:v.gambar}:{})}).eq('id',id);if(error)return error.message;toast('Stok ditambah');await loadAll();go(S.tab)})}
 function delProduk(id){const p=S.P.find(x=>x.id===id);modal(mhead('Hapus produk?')+`<div class="px-5 pb-5"><p class="text-sm text-slate-300">${esc(p.nama)} akan dihapus dari katalog toko.</p><div class="grid grid-cols-2 gap-2 mt-4"><button onclick="closeModal()" class="${C.btn2} py-2.5">Batal</button><button onclick="doDel('products',${id})" class="${C.bad} py-2.5">Hapus</button></div></div>`)}
 async function doDel(t,id,col='id'){const {error}=await sb.from(t).delete().eq(col,id);closeModal();if(error)return toast(error.message,false);toast('Terhapus');await loadAll();go(S.tab)}
 
@@ -146,12 +158,12 @@ async function bersihLunas(){if(!confirm('Hapus semua pesanan lunas dari databas
 
 /* ---------- PASOKAN ---------- */
 function viewPasokan(el){
-  el.innerHTML=tbl(['Resi','Pemasok','Barang','Nilai','Status',''],S.D.map(d=>[`<span class="font-mono">#${esc(d.resi)}</span>`,`<strong>${esc(d.nama_supplier)}</strong><div class="text-[11px] text-slate-500">${esc(d.sales_hp||'')}</div>`,`${esc(d.nama_barang)} <strong>+${d.jumlah_stok}</strong>`,`<span class="font-mono">${rp(d.jumlah_stok*d.harga_beli)}</span>`,pill(d.status,d.status==='Diterima'?'bg-green-500/15 text-green-400':'bg-amber-500/15 text-amber-400'),
+  el.innerHTML=tbl(['Resi','Pemasok','Barang','Nilai','Status',''],S.D.map(d=>[`<span class="font-mono">#${esc(d.resi)}</span>`,`<strong>${esc(d.nama_supplier)}</strong><div class="text-[11px] text-slate-500">${esc(d.sales_hp||'')}</div>`,`${thumb(d)} ${esc(d.nama_barang)} <strong>+${d.jumlah_stok}</strong>`,`<span class="font-mono">${rp(d.jumlah_stok*d.harga_beli)}</span>`,pill(d.status,d.status==='Diterima'?'bg-green-500/15 text-green-400':'bg-amber-500/15 text-amber-400'),
     d.status==='Dikirim'?`<button onclick="terimaPasokan(${d.id})" class="${C.ok}">Terima barang</button>`:'']),'Belum ada kiriman dari pemasok.');
 }
 async function terimaPasokan(id){
   const d=S.D.find(x=>x.id===id),p=S.P.find(x=>x.nama.toLowerCase()===d.nama_barang.toLowerCase());
-  const r=p?await sb.from('products').update({stok:p.stok+ +d.jumlah_stok}).eq('id',p.id):await sb.from('products').insert([{nama:d.nama_barang,harga:Math.round(d.harga_beli*1.2),stok:+d.jumlah_stok,stok_min:5,icon:'📦'}]);
+  const r=p?await sb.from('products').update({stok:p.stok+ +d.jumlah_stok,...(d.gambar&&!p.gambar?{gambar:d.gambar}:{})}).eq('id',p.id):await sb.from('products').insert([{nama:d.nama_barang,harga:Math.round(d.harga_beli*1.2),stok:+d.jumlah_stok,stok_min:5,icon:'📦',gambar:d.gambar||null}]);
   if(r.error)return toast(r.error.message,false);
   await sb.from('supplier_deliveries').update({status:'Diterima'}).eq('id',id);toast('Stok '+d.nama_barang+' bertambah');await loadAll();go(S.tab)}
 
