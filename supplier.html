@@ -13,12 +13,12 @@
 function viewKirim(el){
   const owner=S.me.role==='admin',mine=S.D.filter(d=>owner||d.supplier_user===S.me.username);
   el.innerHTML=`<div class="flex justify-between items-center mb-4"><p class="text-sm text-slate-400">${owner?'Semua kiriman dari pemasok.':'Riwayat kiriman milik '+esc(S.me.name)+'.'}</p><button onclick="formKirim()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-plus mr-1.5"></i>Surat jalan</button></div>`+
-  tbl(['Resi','Barang','Jumlah','Harga beli','Status',''],mine.map(d=>[`<span class="font-mono">#${esc(d.resi)}</span>${owner?`<div class="text-[11px] text-slate-500">${esc(d.nama_supplier)}</div>`:''}`,`<strong>${esc(d.nama_barang)}</strong>`,'+'+d.jumlah_stok,`<span class="font-mono">${rp(d.harga_beli)}</span>`,pill(d.status,d.status==='Diterima'?'bg-green-500/15 text-green-400':'bg-amber-500/15 text-amber-400'),
+  tbl(['Resi','Barang','Jumlah','Harga beli','Status',''],mine.map(d=>[`<span class="font-mono">#${esc(d.resi)}</span>${owner?`<div class="text-[11px] text-slate-500">${esc(d.nama_supplier)}</div>`:''}`,`${thumb(d)} <strong>${esc(d.nama_barang)}</strong>`,'+'+d.jumlah_stok,`<span class="font-mono">${rp(d.harga_beli)}</span>`,pill(d.status,d.status==='Diterima'?'bg-green-500/15 text-green-400':'bg-amber-500/15 text-amber-400'),
     d.status==='Dikirim'?`<div class="flex gap-1.5">${owner?`<button onclick="terimaPasokan(${d.id})" class="${C.ok}">Terima</button>`:''}<button onclick="doDel('supplier_deliveries',${d.id})" class="${C.bad}">Batalkan</button></div>`:'']),'Belum ada kiriman. Buat surat jalan pertama.');
 }
 function formKirim(){
-  formModal('Surat jalan pengiriman',[{k:'b',l:'Nama barang'},{k:'k',l:'Nama kurir',v:S.me.name},{k:'j',l:'Jumlah (unit)',type:'number',min:1},{k:'h',l:'Harga beli per unit (Rp)',type:'number',min:0}],async v=>{
-    const {error}=await sb.from('supplier_deliveries').insert([{resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,kurir:v.k,nama_barang:v.b,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim'}]);
+  formModal('Surat jalan pengiriman',[{k:'b',l:'Nama barang'},{k:'g',l:'Foto / sample produk (opsional)',type:'file',req:false},{k:'k',l:'Nama kurir',v:S.me.name},{k:'j',l:'Jumlah (unit)',type:'number',min:1},{k:'h',l:'Harga beli per unit (Rp)',type:'number',min:0}],async v=>{
+    const {error}=await sb.from('supplier_deliveries').insert([{resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,kurir:v.k,gambar:v.g||null,nama_barang:v.b,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim'}]);
     if(error)return error.message;toast('Surat jalan terkirim ke toko');await loadAll();go(S.tab)});
 }
 function formDaftar(){
