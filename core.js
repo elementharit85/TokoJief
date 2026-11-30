@@ -21,7 +21,7 @@ const C={
   bad:'px-3 py-1.5 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 text-xs font-semibold transition',
   card:'bg-slate-900/90 border border-slate-800 rounded-2xl'
 };
-const S={me:null,P:[],O:[],D:[],U:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
+const S={me:null,P:[],O:[],D:[],U:[],T:[],A:[],X:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
 const ROLE={admin:'Owner',kasir:'Kasir Admin',karyawan:'Karyawan',user:'Karyawan',customer:'Pelanggan',supplier:'Pemasok'};
 const stat=s=>s.includes('Lunas')?'bg-green-500/15 text-green-400':s.includes('Ditolak')?'bg-red-500/15 text-red-300':'bg-amber-500/15 text-amber-400';
 const pill=(t,c)=>`<span class="inline-block px-2 py-1 rounded-md text-[11px] font-semibold ${c}">${esc(t)}</span>`;
@@ -98,11 +98,12 @@ async function loadAll(){
   const g=async(t,o)=>(await (o?sb.from(t).select('*').order(o,{ascending:false}):sb.from(t).select('*'))).data||[];
   S.P=(await sb.from('products').select('*').order('id')).data||[];
   [S.O,S.D,S.U]=await Promise.all([g('orders','created_at'),g('supplier_deliveries','created_at'),S.me.role==='admin'?g('profiles'):Promise.resolve([])]);
+  if(S.me.role==='admin'||S.me.role==='kasir')[S.T,S.A,S.X]=await Promise.all([g('atm_topups','created_at'),sb.from('atm_accounts').select('username,nama,no_rekening,saldo').then(r=>r.data||[]),sb.from('atm_transactions').select('*').order('created_at',{ascending:false}).limit(20).then(r=>r.data||[])]);
   const {data:v}=await sb.from('vouchers').select('*').eq('is_active',true).limit(1);S.V=v&&v[0]||null;
 }
 let _t;
 function live(){
-  const ch=sb.channel('panel-live');['orders','products','supplier_deliveries','profiles','vouchers'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(_t);_t=setTimeout(async()=>{await loadAll();go(S.tab)},350)}));ch.subscribe();
+  const ch=sb.channel('panel-live');['orders','products','supplier_deliveries','profiles','vouchers','atm_topups','atm_accounts'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(_t);_t=setTimeout(async()=>{await loadAll();go(S.tab)},350)}));ch.subscribe();
 }
 
 /* ---------- RINGKASAN ---------- */
@@ -191,3 +192,68 @@ function viewVoucher(el){
   <form onsubmit="saveVoc(event)" class="space-y-3"><input id="vk" class="${C.inp} font-mono uppercase" value="${esc(S.V?S.V.kode:'')}" placeholder="Kode voucher" required><input id="vd" type="number" min="1" max="100" class="${C.inp}" value="${S.V?S.V.diskon:''}" placeholder="Diskon (%)" required><button class="${C.btn} w-full">Simpan voucher</button></form></div>`;
 }
 async function saveVoc(e){e.preventDefault();const k=$('vk').value.trim().toUpperCase(),d=+$('vd').value;await sb.from('vouchers').update({is_active:false}).neq('kode',k);const {error}=await sb.from('vouchers').upsert({kode:k,diskon:d,is_active:true});if(error)return toast(error.message,false);toast('Voucher '+k+' aktif ('+d+'%)');await loadAll();go(S.tab)}
+
+/* ---------- ATM: saldo, top up, transfer ---------- */
+async function kreditSaldo(u,n,judul,sub){
+  for(let i=0;i<3;i++){
+    const {data:a}=await sb.from('atm_accounts').select('saldo').eq('username',u).maybeSingle();if(!a)return 'Rekening ATM @'+u+' tidak ditemukan.';
+    const {data:r}=await sb.from('atm_accounts').update({saldo:a.saldo+n}).eq('username',u).eq('saldo',a.saldo).select();
+    if(r&&r.length){await sb.from('atm_transactions').insert([{username:u,tipe:'masuk',judul,sub,nominal:n,saldo_akhir:r[0].saldo}]);return ''}}
+  return 'Saldo sedang berubah, coba lagi.';
+}
+async function debitSaldo(u,n,judul,sub){
+  const {data:a}=await sb.from('atm_accounts').select('saldo').eq('username',u).maybeSingle();
+  if(!a)return 'Rekening ATM @'+u+' belum ada.';if(a.saldo<n)return 'Saldo @'+u+' tidak cukup ('+rp(a.saldo)+').';
+  const {data:r}=await sb.from('atm_accounts').update({saldo:a.saldo-n}).eq('username',u).eq('saldo',a.saldo).select();
+  if(!r||!r.length)return 'Saldo berubah, coba lagi.';
+  await sb.from('atm_transactions').insert([{username:u,tipe:'keluar',judul,sub,nominal:n,saldo_akhir:r[0].saldo}]);return '';
+}
+const who=()=>ROLE[S.me.role]+' @'+S.me.username;
+const tpPill=s=>pill(s,s==='Disetujui'?'bg-green-500/15 text-green-400':s==='Ditolak'?'bg-red-500/15 text-red-300':'bg-amber-500/15 text-amber-400');
+
+/* Top up: kasir & owner */
+function viewTopup(el){
+  el.innerHTML=`<div class="flex justify-between items-center mb-4 gap-3"><p class="text-sm text-slate-400">Pengajuan top up dari pelanggan dan isi saldo langsung untuk setoran tunai.</p><button onclick="formIsiSaldo()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-wallet mr-1.5"></i>Isi saldo</button></div>`+
+  tbl(['Kode','Pengguna','Nominal','Status',''],S.T.slice(0,50).map(t=>[`<span class="font-mono text-xs">TOPUP-${t.id}</span><div class="text-[11px] text-slate-500">${new Date(t.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`,`<strong>${esc(t.nama||'')}</strong><div class="text-[11px] text-slate-500">@${esc(t.username)}</div>`,`<span class="font-mono font-bold">${rp(t.nominal)}</span>`,tpPill(t.status)+(t.diproses_oleh?`<div class="text-[11px] text-slate-500 mt-1">${esc(t.diproses_oleh)}</div>`:''),
+    t.status==='Menunggu'?`<div class="flex gap-1.5"><button onclick="accTopup(${t.id})" class="${C.ok}">Terima tunai</button><button onclick="tolakTopup(${t.id})" class="${C.bad}">Tolak</button></div>`:'']),'Belum ada pengajuan top up.');
+}
+async function accTopup(id){
+  const t=S.T.find(x=>x.id===id);
+  const {data:cl}=await sb.from('atm_topups').update({status:'Disetujui',diproses_oleh:who()}).eq('id',id).eq('status','Menunggu').select();
+  if(!cl||!cl.length)return toast('Pengajuan sudah diproses',false);
+  const e=await kreditSaldo(t.username,+t.nominal,'Top up saldo','Setor tunai · '+ROLE[S.me.role]);
+  if(e){await sb.from('atm_topups').update({status:'Menunggu',diproses_oleh:null}).eq('id',id);return toast(e,false)}
+  toast('Saldo @'+t.username+' bertambah '+rp(t.nominal));await loadAll();go(S.tab);
+}
+async function tolakTopup(id){const {error}=await sb.from('atm_topups').update({status:'Ditolak',diproses_oleh:who()}).eq('id',id).eq('status','Menunggu');if(error)return toast(error.message,false);toast('Pengajuan ditolak');await loadAll();go(S.tab)}
+function formIsiSaldo(un){
+  formModal('Isi saldo pengguna',[{k:'u',l:'Username pengguna',v:un||'',p:'contoh: yupi'},{k:'n',l:'Nominal (Rp)',type:'number',min:1000,v:25000}],async v=>{
+    const u=v.u.toLowerCase(),n=+v.n,a=S.A.find(x=>x.username===u);if(!a)return 'Rekening ATM @'+u+' tidak ditemukan.';
+    const e=await kreditSaldo(u,n,'Top up saldo','Setor tunai · '+ROLE[S.me.role]);if(e)return e;
+    await sb.from('atm_topups').insert([{username:u,nama:a.nama,nominal:n,metode:'Setor tunai ke kasir (langsung)',status:'Disetujui',diproses_oleh:who()}]);
+    toast('Saldo @'+u+' bertambah '+rp(n));await loadAll();go(S.tab)},'Isi saldo','Gunakan setelah menerima uang tunai dari pelanggan.');
+}
+
+/* ATM owner: rekening, kirim saldo (transfer), mutasi */
+function viewAtmOwner(el){
+  const total=S.A.reduce((s,a)=>s+Number(a.saldo),0),mine=S.A.find(a=>a.username===S.me.username);
+  el.innerHTML=`<div class="grid grid-cols-2 gap-3 mb-5"><div class="${C.card} p-4"><i class="fa-solid fa-users text-red-400"></i><div class="text-xs text-slate-400 mt-2">Rekening ATM</div><div class="text-xl font-extrabold font-mono">${S.A.length}</div></div><div class="${C.card} p-4"><i class="fa-solid fa-coins text-red-400"></i><div class="text-xs text-slate-400 mt-2">Saldo beredar</div><div class="text-xl font-extrabold font-mono">${rp(total)}</div></div></div>
+  <div class="rounded-3xl p-5 mb-5 bg-gradient-to-br from-red-900 via-red-600 to-rose-700 shadow-xl shadow-red-950/40">${mine?`<div class="text-xs text-red-100/80">Rekening ATM Owner · ${esc(mine.no_rekening)}</div><div class="text-3xl font-extrabold font-mono">${rp(mine.saldo)}</div><div class="flex gap-2 mt-4"><button onclick="formIsiSaldo('${S.me.username}')" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-semibold">Isi saldo owner</button><a href="atm.html" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-semibold">Buka ATM</a></div>`
+   :`<div class="font-bold">Buat rekening ATM Owner</div><p class="text-xs text-red-100/80 mt-1 mb-3">Dipakai untuk mengirim saldo ke pelanggan dan masuk ke atm.html.</p><button onclick="buatAtmOwner()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-semibold">Buat rekening</button>`}</div>
+  <h2 class="font-bold mb-3">Rekening pengguna</h2>`+
+  tbl(['Pemilik','Rekening','Saldo',''],S.A.map(a=>[`<strong>${esc(a.nama)}</strong><div class="text-[11px] text-slate-500">@${esc(a.username)}</div>`,`<span class="font-mono text-xs">${esc(a.no_rekening)}</span>`,`<span class="font-mono font-bold">${rp(a.saldo)}</span>`,a.username===S.me.username?'':`<button onclick="formKirimOwner('${a.username}')" class="${C.btn2}"><i class="fa-solid fa-paper-plane mr-1"></i>Transfer</button>`]),'Belum ada rekening ATM.')+
+  `<h2 class="font-bold mt-6 mb-3">Mutasi terbaru</h2>`+tbl(['Waktu','Pengguna','Keterangan','Nominal'],S.X.map(t=>[`<span class="text-xs text-slate-400">${new Date(t.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</span>`,`@${esc(t.username)}`,`${esc(t.judul)}<div class="text-[11px] text-slate-500">${esc(t.sub||'')}</div>`,`<span class="font-mono font-bold ${t.tipe==='masuk'?'text-green-400':''}">${t.tipe==='masuk'?'+':'−'}${Number(t.nominal).toLocaleString('id-ID')}</span>`]));
+}
+function buatAtmOwner(){
+  formModal('Rekening ATM Owner',[{k:'pin',l:'PIN 6 angka',type:'password',p:'••••••'}],async v=>{
+    if(!/^\d{6}$/.test(v.pin))return 'PIN harus 6 angka.';const r=n=>Array.from({length:n},()=>Math.floor(Math.random()*10)).join('');
+    const {error}=await sb.from('atm_accounts').insert([{username:S.me.username,nama:S.me.name,no_kartu:'5241'+r(12),no_rekening:'88'+r(8),pin:v.pin,saldo:0}]);
+    if(error)return error.message;toast('Rekening ATM owner dibuat');await loadAll();go(S.tab)});
+}
+function formKirimOwner(to){
+  const mine=S.A.find(a=>a.username===S.me.username);if(!mine)return toast('Buat rekening ATM owner dulu',false);
+  formModal('Transfer ke @'+to,[{k:'n',l:'Nominal (Rp)',type:'number',min:1000,v:10000},{k:'c',l:'Catatan (opsional)',req:false,p:'mis. bonus pelanggan'}],async v=>{
+    const n=+v.n,e=await debitSaldo(S.me.username,n,'Transfer ke @'+to,v.c||'Dari Owner');if(e)return e;
+    const e2=await kreditSaldo(to,n,'Transfer dari Owner',v.c||'Kiriman Owner');if(e2){await kreditSaldo(S.me.username,n,'Pengembalian transfer','Transfer gagal');return e2}
+    toast('Transfer '+rp(n)+' ke @'+to+' berhasil');await loadAll();go(S.tab)},'Kirim',`Saldo dipotong dari rekening ATM Owner (${rp(mine.saldo)}).`);
+}
