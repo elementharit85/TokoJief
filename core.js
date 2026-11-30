@@ -42,15 +42,15 @@ function formModal(title,fields,onSubmit,label='Simpan',sub=''){
     <div id="fmsg" class="text-xs text-red-400 min-h-[1rem]"></div><button class="${C.btn} w-full">${label}</button></form>`);
   $('fm').onsubmit=async e=>{e.preventDefault();const o={};fields.forEach(f=>o[f.k]=f.type==='file'?($('f_'+f.k).dataset.url||f.v||''):$('f_'+f.k).value.trim());const err=await onSubmit(o);if(err)$('fmsg').textContent=err;else closeModal()};
 }
-/* ---------- gambar: dikecilkan di browser (maks 480px) lalu disimpan sebagai teks ---------- */
+/* ---------- gambar: dikecilkan di browser (maks 800px) lalu disimpan sebagai teks ---------- */
 function pickImg(inp){
   const f=inp.files[0];if(!f)return;
   if(!f.type.startsWith('image/'))return toast('File harus berupa gambar',false);
   if(f.size>8*1024*1024)return toast('Ukuran gambar maksimal 8 MB',false);
   const im=new Image(),u=URL.createObjectURL(f);
-  im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+  im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
     const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
-    inp.dataset.url=cv.toDataURL('image/jpeg',.72);const pv=$('pv_'+inp.id.slice(2));pv.src=inp.dataset.url;pv.classList.remove('hidden');URL.revokeObjectURL(u)};
+    inp.dataset.url=cv.toDataURL('image/jpeg',.85);const pv=$('pv_'+inp.id.slice(2));pv.src=inp.dataset.url;pv.classList.remove('hidden');URL.revokeObjectURL(u)};
   im.onerror=()=>toast('Gambar tidak bisa dibaca',false);im.src=u;
 }
 const thumb=p=>p.gambar?`<img src="${esc(p.gambar)}" alt="" class="inline-block w-9 h-9 rounded-lg object-cover align-middle mr-1">`:`<span class="mr-1">${esc(p.icon||'📦')}</span>`;
