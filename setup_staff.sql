@@ -57,3 +57,11 @@ alter table profiles add  constraint profiles_role_check
 alter table profiles drop constraint if exists profiles_status_check;
 alter table profiles add  constraint profiles_status_check
   check (status in ('aktif','pending','ditolak'));
+
+-- Pastikan kolom foto ada, lalu muat ulang cache skema API Supabase
+-- (perbaikan error: Could not find the 'gambar' column ... in the schema cache)
+alter table products            add column if not exists gambar text;
+alter table supplier_deliveries add column if not exists gambar text;
+alter table supplier_deliveries add column if not exists supplier_user text;
+alter table profiles            add column if not exists hp text;
+notify pgrst, 'reload schema';
