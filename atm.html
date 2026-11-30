@@ -7,6 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>window.jsQR||document.write('<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>')</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}</script>
@@ -114,22 +115,40 @@ function vMutasi(){$('content').innerHTML=`<h2 class="font-bold text-lg mb-2">Mu
 /* ---------- scan QRIS ---------- */
 function vScan(){
   $('content').innerHTML=`<h2 class="font-bold text-lg">Scan QRIS</h2><p class="text-xs text-slate-400 mb-3">Arahkan kamera ke kode QRIS di halaman pembayaran toko.</p>
-  <div class="relative aspect-square rounded-3xl overflow-hidden bg-black border border-slate-800"><video id="cam" class="w-full h-full object-cover" playsinline muted></video><canvas id="cv" class="hidden"></canvas>
+  <div class="relative aspect-square rounded-3xl overflow-hidden bg-black border border-slate-800"><video id="cam" class="w-full h-full object-cover" playsinline muted autoplay></video><canvas id="cv" class="hidden"></canvas>
    <div class="absolute inset-8 border-2 border-red-400/70 rounded-2xl pointer-events-none"><div class="scanline absolute left-0 right-0 h-0.5 bg-red-400 shadow-[0_0_12px_#f87171]"></div></div>
    <div id="camMsg" class="absolute inset-x-0 bottom-3 text-center text-xs text-slate-300"></div></div>
+  <label class="mt-4 flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-900 border border-slate-700 hover:border-red-500 text-sm font-semibold cursor-pointer"><i class="fa-solid fa-image text-red-400"></i>Foto atau pilih gambar QR<input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanFile(this)"></label>
   <div class="mt-4"><label class="text-xs text-slate-400">Kamera tidak tersedia? Tempel kode QRIS</label><div class="flex gap-2 mt-1.5"><input id="manual" class="${inp} font-mono" placeholder="WPAY1|ORD-…"><button onclick="handleCode($('manual').value.trim())" class="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Cek</button></div></div>`;
   startCam();
 }
 async function startCam(){
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-    const v=$('cam');v.srcObject=stream;await v.play();$('camMsg').textContent='Mencari kode QR…';
-    const c=$('cv'),x=c.getContext('2d',{willReadFrequently:true});
-    const loop=()=>{
-      if(v.readyState===v.HAVE_ENOUGH_DATA){c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
-        const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(r&&r.data.startsWith('WPAY1|')&&!busy){busy=true;handleCode(r.data);return}}
-      raf=requestAnimationFrame(loop)};loop();
-  }catch(e){const m=$('camMsg');if(m)m.textContent='Kamera tidak bisa dibuka (butuh HTTPS dan izin kamera).'}
+  const msg=m=>{const e=$('camMsg');if(e)e.textContent=m};
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}
+  catch(e){return msg(e.name==='NotAllowedError'?'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini.':'Kamera tidak bisa dibuka ('+e.name+'). Pakai tombol foto di bawah.')}
+  const v=$('cam');v.srcObject=stream;try{await v.play()}catch(e){}
+  msg('Dekatkan dan tahan kamera sampai QR terbaca');
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let last=0;
+  const loop=async ts=>{
+    if(!stream)return;
+    if(ts-last>120&&v.readyState>=2&&v.videoWidth&&!busy){last=ts;
+      try{const code=await decodeSource(v,v.videoWidth,v.videoHeight,c,x);
+        if(code){if(code.startsWith('WPAY1|')){busy=true;return handleCode(code)}msg('QR terbaca, tetapi bukan QRIS Warung Amba')}}catch(e){}}
+    raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+}
+/* baca QR: BarcodeDetector bawaan Chrome bila ada, jsQR sebagai cadangan */
+async function decodeSource(src,w,h,c,x){
+  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(src);if(r.length)return r[0].rawValue}catch(e){}}
+  if(window.jsQR){const k=Math.min(1,900/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);x.drawImage(src,0,0,c.width,c.height);
+    const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(r)return r.data}
+  return '';
+}
+function scanFile(inp){
+  const f=inp.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=async()=>{const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});const code=await decodeSource(im,im.naturalWidth,im.naturalHeight,c,x);URL.revokeObjectURL(u);inp.value='';
+    if(!code)return toast('QR tidak terbaca. Coba foto lebih dekat dan tidak buram.',false);handleCode(code)};
+  im.onerror=()=>toast('Gambar tidak bisa dibaca',false);im.src=u;
 }
 function stopCam(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 
