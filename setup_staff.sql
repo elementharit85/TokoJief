@@ -27,3 +27,21 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Longgarkan kolom wajib (NOT NULL) tanpa default di supplier_deliveries
+-- agar insert dari portal pemasok tidak gagal karena kolom bawaan tabel lama (mis. kurir).
+do $$
+declare c record;
+begin
+  for c in select column_name from information_schema.columns
+           where table_schema='public' and table_name='supplier_deliveries'
+             and is_nullable='NO' and column_default is null
+             and column_name not in ('id','resi')
+  loop
+    execute format('alter table public.supplier_deliveries alter column %I drop not null', c.column_name);
+  end loop;
+end $$;
+
+-- Foto produk / sample dari pemasok (disimpan sebagai gambar kecil berbentuk teks)
+alter table products            add column if not exists gambar text;
+alter table supplier_deliveries add column if not exists gambar text;
