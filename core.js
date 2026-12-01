@@ -21,7 +21,7 @@ const C={
   bad:'px-3 py-1.5 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 text-xs font-semibold transition',
   card:'bg-slate-900/90 border border-slate-800 rounded-2xl'
 };
-const S={K:[],mg:20,per:'minggu',me:null,P:[],O:[],D:[],U:[],T:[],A:[],X:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
+const S={Kt:[],Sp:[],OB:[],pk:'',K:[],mg:20,per:'minggu',me:null,P:[],O:[],D:[],U:[],T:[],A:[],X:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
 const ROLE={admin:'Owner',kasir:'Kasir Admin',karyawan:'Karyawan',user:'Karyawan',customer:'Pelanggan',supplier:'Pemasok'};
 const stat=s=>s.includes('Lunas')?'bg-green-500/15 text-green-400':s.includes('Ditolak')?'bg-red-500/15 text-red-300':'bg-amber-500/15 text-amber-400';
 const pill=(t,c)=>`<span class="inline-block px-2 py-1 rounded-md text-[11px] font-semibold ${c}">${esc(t)}</span>`;
@@ -56,6 +56,18 @@ function pickImg(inp){
 const thumb=p=>p.gambar?`<img src="${esc(p.gambar)}" alt="" class="inline-block w-9 h-9 rounded-lg object-cover align-middle mr-1">`:`<span class="inline-flex w-9 h-9 rounded-lg bg-slate-800 items-center justify-center align-middle mr-1 text-slate-500"><i class="fa-solid fa-box text-xs"></i></span>`;
 const gr=p=>p&&+p.berat>0?` <span class="text-xs text-slate-500 font-normal">· ${p.berat} g</span>`:'';
 const itemTxt=i=>esc(i.nama)+(+i.berat>0?' '+i.berat+' g':'')+' ×'+i.qty;
+const poCls=s=>s==='Selesai'?'bg-green-500/15 text-green-400':s==='Ditolak'?'bg-red-500/15 text-red-300':s==='Dikirim'?'bg-sky-500/15 text-sky-300':'bg-amber-500/15 text-amber-400';
+const fmtTgl=d=>new Date(d).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+/* simpan data; bila kolom baru belum ada di database, kolom itu dilewati (tidak gagal total) */
+async function saveRow(run,data){
+  const d={...data},dropped=[];
+  for(let i=0;i<10;i++){const r=await run(d);if(!r.error)return{error:null,dropped};
+    const m=/'([a-z_0-9]+)' column/i.exec(r.error.message||'');
+    if(m&&m[1] in d){dropped.push(m[1]);delete d[m[1]];continue}
+    return{error:r.error,dropped}}
+  return{error:{message:'Gagal menyimpan'},dropped};
+}
+const warnDrop=x=>x.length&&toast('Kolom '+x.join(', ')+' belum ada di database. Jalankan setup_semua.sql.',false);
 const hargaJual=(beli,mg)=>Math.ceil(Number(beli)*(1+Number(mg)/100)/100)*100;   // dibulatkan ke atas Rp 100
 const canPrice=()=>['admin','kasir'].includes(S.me.role);
 
@@ -67,24 +79,26 @@ const tbl=(heads,rows,empty='Belum ada data.')=>{
 
 /* ---------- login & shell ---------- */
 async function boot(cfg){
-  S.cfg=cfg;document.title=cfg.title+' · Warung Amba';
+  S.cfg=cfg;document.title=cfg.title+' · Toko Jief';
   let me=null;try{me=JSON.parse(localStorage.getItem('aktif_user')||'null')}catch(e){}
   const ok=u=>u&&(u.role==='admin'||cfg.roles.includes(u.role));
-  if(!ok(me))return loginScreen(cfg,me?'Akun ini tidak punya akses ke halaman '+cfg.title+'.':'');
+  if(!ok(me)){
+    if(cfg.local)return loginScreen(cfg,me&&me.role!=='admin'?'Halaman ini khusus Owner.':'');
+    return location.replace('login.html?next='+encodeURIComponent(location.pathname.split('/').pop())+(me?'&msg=noaccess':''));
+  }
   S.me=me;ui();await loadAll();shell();go(cfg.tabs[0][0]);live();
 }
 function loginScreen(cfg,msg){
-  document.body.innerHTML=`<div class="min-h-screen flex items-center justify-center p-4"><div class="w-full max-w-sm ${C.card} p-6 shadow-2xl">
+  document.body.innerHTML=`<div class="absolute top-4 right-4">${themeBtn('w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700')}</div><div class="min-h-screen flex items-center justify-center p-4"><div class="w-full max-w-sm ${C.card} p-6 shadow-2xl">
   <div class="text-center mb-5"><div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-red-900/40"><i class="fa-solid ${cfg.icon||'fa-user-shield'} text-xl text-white"></i></div>
   <h1 class="text-xl font-extrabold tracking-tight">${cfg.title}</h1><p class="text-xs text-slate-400 mt-1">${cfg.sub||''}</p></div>
-  <form id="lf" class="space-y-3"><input id="lu" class="${C.inp}" placeholder="Username" required autocomplete="username"><input id="lp" type="password" class="${C.inp}" placeholder="Kata sandi" required autocomplete="current-password">
-  <div id="lm" class="text-xs text-red-400 min-h-[1rem]">${esc(msg||'')}</div><button class="${C.btn} w-full">Masuk</button></form>${cfg.extra||''}
-  <a href="index.html" class="block text-center text-xs text-slate-500 hover:text-red-400 mt-5">Kembali ke toko</a></div></div>`;
+  <form id="lf" class="space-y-3"><input id="lu" class="${C.inp}" placeholder="Username owner" required autocomplete="username" autocapitalize="none"><input id="lp" type="password" class="${C.inp}" placeholder="Kata sandi" required autocomplete="current-password">
+  <div id="lm" class="text-xs text-red-400 min-h-[1rem]">${esc(msg||'')}</div><button class="${C.btn} w-full">Masuk</button></form>
+  <p class="text-center text-xs text-slate-500 mt-5">Pelanggan, kasir, karyawan, dan pemasok masuk lewat <a href="login.html" class="text-red-400 font-semibold">halaman Login</a>.</p></div></div>`;
   $('lf').onsubmit=async e=>{e.preventDefault();
     const {data:m}=await sb.from('profiles').select('*').eq('username',$('lu').value.trim().toLowerCase()).eq('password',$('lp').value).maybeSingle();
     if(!m)return $('lm').textContent='Username atau kata sandi salah.';
-    if(m.status&&m.status!=='aktif')return $('lm').textContent='Akun belum aktif atau ditolak.';
-    if(!(m.role==='admin'||cfg.roles.includes(m.role)))return $('lm').textContent='Peran '+(ROLE[m.role]||m.role)+' tidak punya akses halaman ini.';
+    if(m.role!=='admin')return $('lm').textContent='Halaman ini khusus Owner. Gunakan halaman Login.';
     localStorage.setItem('aktif_user',JSON.stringify(m));location.reload()};
 }
 function logout(){localStorage.removeItem('aktif_user');location.reload()}
@@ -98,17 +112,21 @@ function shell(){
     ${adm?`<div class="hidden md:flex gap-1">${links.filter(l=>l[0]!=='index.html').map(l=>`<a href="${l[0]}" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800"><i class="fa-solid ${l[2]} mr-1.5 text-red-400"></i>${l[1]}</a>`).join('')}</div>`:''}
     <a href="index.html" class="hidden sm:flex w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 items-center justify-center" aria-label="Ke toko"><i class="fa-solid fa-store"></i></a>
     ${adm?`<button onclick="$('mmenu').classList.toggle('hidden')" class="md:hidden w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700" aria-label="Menu halaman"><i class="fa-solid fa-bars"></i></button>`:`<a href="index.html" class="sm:hidden w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center" aria-label="Ke toko"><i class="fa-solid fa-store"></i></a>`}
+    ${themeBtn('w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700')}
     <button onclick="logout()" class="w-10 h-10 rounded-xl bg-slate-800 hover:text-red-400 flex items-center justify-center" aria-label="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button></div>
     ${adm?`<div id="mmenu" class="hidden md:hidden border-t border-slate-800 px-4 py-3 grid grid-cols-2 gap-2">${links.map(l=>`<a href="${l[0]}" class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold"><i class="fa-solid ${l[2]} text-red-400 w-4"></i>${l[1]}</a>`).join('')}</div>`:''}
     ${t.length>1?`<nav class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto" id="tabs">${t.map(x=>`<button data-k="${x[0]}" onclick="go('${x[0]}')" class="shrink-0 px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400"><i class="fa-solid ${x[2]} mr-1.5"></i>${x[1]}</button>`).join('')}</nav>`:''}</header>
     <main id="view" class="max-w-6xl mx-auto px-4 py-5 pb-16"></main>`;
   ui();
 }
-function go(k){S.tab=k;document.querySelectorAll('#tabs button').forEach(b=>{const a=b.dataset.k===k;b.className=`shrink-0 px-4 py-2.5 text-sm font-semibold border-b-2 ${a?'border-red-500 text-white':'border-transparent text-slate-400'}`});S.cfg.tabs.find(x=>x[0]===k)[3]($('view'))}
+function go(k){if(!k)return;S.tab=k;document.querySelectorAll('#tabs button').forEach(b=>{const a=b.dataset.k===k;b.className=`shrink-0 px-4 py-2.5 text-sm font-semibold border-b-2 ${a?'border-red-500 text-white':'border-transparent text-slate-400'}`});S.cfg.tabs.find(x=>x[0]===k)[3]($('view'))}
 async function loadAll(){
   const g=async(t,o)=>(await (o?sb.from(t).select('*').order(o,{ascending:false}):sb.from(t).select('*'))).data||[];
   const adm=S.me.role==='admin';
-  S.P=(await sb.from('products').select('*').order('id')).data||[];
+  S.P=(await sb.from('products').select('*').order('id',{ascending:false})).data||[];   // terbaru di atas
+  S.Kt=((await sb.from('kategori').select('nama').order('nama')).data||[]).map(x=>x.nama);
+  S.Sp=(await sb.from('profiles').select('username,name').eq('role','supplier')).data||[];
+  {let q=sb.from('order_barang').select('*').order('created_at',{ascending:false});if(S.me.role==='supplier')q=q.eq('supplier_user',S.me.username);S.OB=(await q).data||[]}
   [S.O,S.D,S.U,S.K]=await Promise.all([g('orders','created_at'),g('supplier_deliveries','created_at'),adm?g('profiles'):Promise.resolve([]),adm?g('kerugian','created_at'):Promise.resolve([])]);
   if(adm||S.me.role==='kasir')[S.T,S.A,S.X]=await Promise.all([g('atm_topups','created_at'),sb.from('atm_accounts').select('username,nama,no_rekening,saldo').then(r=>r.data||[]),sb.from('atm_transactions').select('*').order('created_at',{ascending:false}).limit(20).then(r=>r.data||[])]);
   const {data:v}=await sb.from('vouchers').select('*').eq('is_active',true).limit(1);S.V=v&&v[0]||null;
@@ -116,7 +134,7 @@ async function loadAll(){
 }
 let _t;
 function live(){
-  const ch=sb.channel('panel-live');['orders','products','supplier_deliveries','profiles','vouchers','atm_topups','atm_accounts','kerugian','pengaturan'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(_t);_t=setTimeout(async()=>{await loadAll();go(S.tab)},350)}));ch.subscribe();
+  const ch=sb.channel('panel-live');['orders','products','supplier_deliveries','profiles','vouchers','atm_topups','atm_accounts','kerugian','pengaturan','order_barang','kategori'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(_t);_t=setTimeout(async()=>{await loadAll();go(S.tab)},350)}));ch.subscribe();
 }
 
 /* ---------- RINGKASAN ---------- */
@@ -168,24 +186,36 @@ function formKerugian(){
 
 /* ---------- PRODUK ---------- */
 function viewProduk(el,o){
-  S.po=o;
-  el.innerHTML=`<div class="flex gap-2 mb-4"><input value="${esc(S.pq)}" oninput="S.pq=this.value;paintProduk()" class="${C.inp}" placeholder="Cari produk">${o.add?`<button onclick="formProduk()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-plus mr-1.5"></i>Produk</button>`:''}</div><div id="pt"></div>`;
+  S.po=o;const cp=canPrice();
+  el.innerHTML=`<div class="flex flex-wrap gap-2 mb-4"><input value="${esc(S.pq)}" oninput="S.pq=this.value;paintProduk()" class="${C.inp} flex-1 min-w-[140px]" placeholder="Cari produk">
+   <select onchange="S.pk=this.value;paintProduk()" class="${C.inp} !w-auto" aria-label="Filter kategori"><option value="">Semua kategori</option>${S.Kt.map(k=>`<option ${S.pk===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
+   ${cp?`<button onclick="kelolaKategori()" class="${C.btn2} !py-2.5 whitespace-nowrap"><i class="fa-solid fa-tags mr-1"></i>Kategori</button>`:''}
+   ${o.add?`<button onclick="formProduk()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-plus mr-1.5"></i>Produk</button>`:''}</div><div id="pt"></div>`;
   paintProduk();
 }
 function paintProduk(){
-  const o=S.po,cp=canPrice(),l=S.P.filter(p=>p.nama.toLowerCase().includes(S.pq.toLowerCase()));
+  const o=S.po,cp=canPrice(),l=S.P.filter(p=>p.nama.toLowerCase().includes(S.pq.toLowerCase())&&(!S.pk||p.kategori===S.pk));
   const heads=cp?['Produk','Harga beli','Margin','Harga jual','Stok','Status','']:['Produk','Harga jual','Stok','Status',''];
   $('pt').innerHTML=tbl(heads,l.map(p=>{const m=p.stok_min??0,st=p.stok<=0?pill('Habis','bg-red-500/15 text-red-300'):p.stok<=m?pill('Menipis','bg-amber-500/15 text-amber-400'):pill('Aman','bg-green-500/15 text-green-400');
     const act=`<div class="flex gap-1.5 flex-wrap"><button onclick="addStok(${p.id})" class="${C.ok}">+ Stok</button>${o.edit||o.stock?`<button onclick="formProduk(${p.id})" class="${C.btn2}">Edit</button>`:''}${o.del?`<button onclick="delProduk(${p.id})" class="${C.bad}"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>`:''}</div>`;
-    const nm=`${thumb(p)} <strong>${esc(p.nama)}</strong>${gr(p)}`,hj=`<span class="font-mono">${rp(p.harga)}</span>`,sk=`<strong class="font-mono">${p.stok}</strong>`;
+    const nm=`${thumb(p)} <strong>${esc(p.nama)}</strong>${gr(p)}<div class="text-[11px] text-slate-500 mt-0.5 ${p.gambar?'ml-10':'ml-10'}">${esc(p.kategori||'Tanpa kategori')}</div>`,hj=`<span class="font-mono">${rp(p.harga)}</span>`,sk=`<strong class="font-mono">${p.stok}</strong>`;
     return cp?[nm,`<span class="font-mono">${rp(p.harga_beli||0)}</span>`,`${p.margin??S.mg}%${p.harga_auto===false?' <span class="text-[11px] text-amber-400">manual</span>':''}`,hj,sk,st,act]:[nm,hj,sk,st,act]}),'Produk tidak ditemukan.');
 }
+function kelolaKategori(){
+  modal(mhead('Kategori produk','Kasir dan Owner bisa menambah kategori baru')+`<div class="px-5 pb-5"><form onsubmit="addKategori(event)" class="flex gap-2 mb-3"><input id="katBaru" class="${C.inp}" placeholder="Nama kategori baru" required><button class="${C.btn} whitespace-nowrap">Tambah</button></form>
+  <div class="space-y-1.5">${S.Kt.map(k=>`<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 text-sm"><span>${esc(k)} <span class="text-[11px] text-slate-500">· ${S.P.filter(p=>p.kategori===k).length} produk</span></span><button onclick="delKategori('${esc(k).replace(/'/g,'&#39;')}')" class="${C.bad}" aria-label="Hapus kategori ${esc(k)}"><i class="fa-solid fa-trash"></i></button></div>`).join('')||'<p class="text-sm text-slate-500 text-center py-4">Belum ada kategori.</p>'}</div></div>`);
+}
+async function addKategori(e){e.preventDefault();const n=$('katBaru').value.trim();if(!n)return;if(S.Kt.some(k=>k.toLowerCase()===n.toLowerCase()))return toast('Kategori sudah ada',false);
+  const {error}=await sb.from('kategori').insert([{nama:n}]);if(error)return toast(error.message+' (jalankan setup_semua.sql)',false);toast('Kategori '+n+' ditambahkan');await loadAll();kelolaKategori();if(S.tab)go(S.tab,true)}
+async function delKategori(n){if(!confirm('Hapus kategori "'+n+'"? Produknya menjadi tanpa kategori.'))return;await sb.from('products').update({kategori:null}).eq('kategori',n);await sb.from('kategori').delete().eq('nama',n);toast('Kategori dihapus');await loadAll();kelolaKategori()}
 function formProduk(id){
   const p=id?S.P.find(x=>x.id===id):{},cp=canPrice(),lim=S.po.stock&&!!id,F=[];
   if(!lim){
     F.push({k:'nama',l:'Nama produk',v:p.nama},{k:'berat',l:'Berat bersih (gram)',type:'number',min:0,v:p.berat??0},{k:'hb',l:'Harga beli dari pemasok (Rp)',type:'number',min:0,v:p.harga_beli??0});
     if(cp)F.push({k:'mg',l:'Margin untung (%)',type:'number',min:0,v:p.margin??S.mg},{k:'mode',l:'Cara menentukan harga jual',type:'select',v:p.harga_auto===false?'manual':'auto',opts:[['auto','Otomatis (harga beli + margin)'],['manual','Manual']]},{k:'hj',l:'Harga jual manual (Rp), hanya dipakai bila Manual',type:'number',min:0,v:p.harga??0,req:false});
   }else F.push({k:'berat',l:'Berat bersih (gram)',type:'number',min:0,v:p.berat??0});
+  F.push({k:'kat',l:'Kategori',type:'select',v:p.kategori||'',opts:[['','Tanpa kategori'],...S.Kt.map(k=>[k,k])]});
+  if(cp&&!lim)F.push({k:'kb',l:'Atau buat kategori baru (opsional)',req:false,p:'mis. Frozen Food'});
   F.push({k:'gambar',l:'Foto / sample produk (opsional)',type:'file',v:p.gambar,req:false},{k:'stok',l:'Stok',type:'number',min:0,v:p.stok??0},{k:'stok_min',l:'Batas stok minimum',type:'number',min:0,v:p.stok_min??5});
   formModal(id?'Edit produk':'Tambah produk',F,async v=>{
     const d={stok:+v.stok,stok_min:+v.stok_min,berat:+v.berat};if(v.gambar)d.gambar=v.gambar;
@@ -193,9 +223,11 @@ function formProduk(id){
       if(!auto&&!(+v.hj>0))return 'Isi harga jual manual.';
       Object.assign(d,{nama:v.nama,harga_beli:hb,margin:mg,harga_auto:auto,harga:auto?hargaJual(hb,mg):+v.hj})}
     if(!id)d.icon='';
-    const {error}=id?await sb.from('products').update(d).eq('id',id):await sb.from('products').insert([d]);
-    if(error)return error.message+(/column|schema/.test(error.message)?' (jalankan setup_harga.sql)':'');
-    toast('Produk tersimpan');await loadAll();go(S.tab)},'Simpan',lim?'':'Harga jual otomatis = harga beli + margin, dibulatkan ke atas Rp 100.');
+    const kn=(v.kb||'').trim();
+    if(kn&&cp&&!lim){if(!S.Kt.some(k=>k.toLowerCase()===kn.toLowerCase()))await sb.from('kategori').insert([{nama:kn}]);d.kategori=kn}else d.kategori=v.kat||null;
+    const r=await saveRow(x=>id?sb.from('products').update(x).eq('id',id):sb.from('products').insert([x]),d);
+    if(r.error)return r.error.message;
+    warnDrop(r.dropped);toast(id?'Produk diperbarui':'Produk ditambahkan di urutan paling atas');await loadAll();go(S.tab)},'Simpan',lim?'':'Harga jual otomatis = harga beli + margin, dibulatkan ke atas Rp 100.');
 }
 function addStok(id){const p=S.P.find(x=>x.id===id);formModal('Tambah stok',[{k:'n',l:p.nama+' · stok saat ini '+p.stok,type:'number',min:1,v:10},{k:'gambar',l:'Foto barang masuk (opsional)',type:'file',v:p.gambar,req:false}],async v=>{const {error}=await sb.from('products').update({stok:p.stok+ +v.n,...(v.gambar?{gambar:v.gambar}:{})}).eq('id',id);if(error)return error.message;toast('Stok ditambah');await loadAll();go(S.tab)})}
 function delProduk(id){const p=S.P.find(x=>x.id===id);modal(mhead('Hapus produk?')+`<div class="px-5 pb-5"><p class="text-sm text-slate-300">${esc(p.nama)} akan dihapus dari katalog toko.</p><div class="grid grid-cols-2 gap-2 mt-4"><button onclick="closeModal()" class="${C.btn2} py-2.5">Batal</button><button onclick="doDel('products',${id})" class="${C.bad} py-2.5">Hapus</button></div></div>`)}
@@ -234,10 +266,11 @@ async function terimaPasokan(id){
     const mg=p.margin??S.mg,auto=p.harga_auto!==false,u={stok:p.stok+ +d.jumlah_stok,harga_beli:hb};
     if(auto)u.harga=hargaJual(hb,mg);if(d.gambar&&!p.gambar)u.gambar=d.gambar;if(+d.berat>0&&!(+p.berat>0))u.berat=+d.berat;
     const ob=+p.harga_beli;if(auto&&ob>0&&hb!==ob){const ch=(hb-ob)/ob*100;info=` · harga beli ${ch>0?'naik':'turun'} ${Math.abs(ch).toFixed(1)}%, harga jual jadi ${rp(u.harga)}`}
-    r=await sb.from('products').update(u).eq('id',p.id);
-  }else r=await sb.from('products').insert([{nama:d.nama_barang,harga_beli:hb,margin:S.mg,harga_auto:true,harga:hargaJual(hb,S.mg),berat:+d.berat||0,stok:+d.jumlah_stok,stok_min:5,icon:'',gambar:d.gambar||null}]);
-  if(r.error)return toast(r.error.message+(/column|schema/.test(r.error.message)?' (jalankan setup_harga.sql)':''),false);
-  await sb.from('supplier_deliveries').update({status:'Diterima'}).eq('id',id);toast('Stok '+d.nama_barang+' bertambah'+info);await loadAll();go(S.tab)}
+    r=await saveRow(x=>sb.from('products').update(x).eq('id',p.id),u);
+  }else r=await saveRow(x=>sb.from('products').insert([x]),{nama:d.nama_barang,harga_beli:hb,margin:S.mg,harga_auto:true,harga:hargaJual(hb,S.mg),berat:+d.berat||0,stok:+d.jumlah_stok,stok_min:5,icon:'',gambar:d.gambar||null});
+  if(r.error)return toast(r.error.message,false);warnDrop(r.dropped);
+  await sb.from('supplier_deliveries').update({status:'Diterima'}).eq('id',id);
+  if(d.po_no)await sb.from('order_barang').update({status:'Selesai'}).eq('no_po',d.po_no);toast('Stok '+d.nama_barang+' bertambah'+info);await loadAll();go(S.tab)}
 
 /* ---------- AKUN (owner) ---------- */
 function viewAkun(el){
@@ -352,3 +385,19 @@ async function naikBeli(){
   for(const p of S.P){const nb=Math.max(0,Math.round((p.harga_beli||0)*(1+x/100))),u={harga_beli:nb};if(p.harga_auto!==false)u.harga=hargaJual(nb,p.margin??S.mg);await sb.from('products').update(u).eq('id',p.id)}
   toast('Harga beli '+(x>0?'naik ':'turun ')+Math.abs(x)+'%, harga jual disesuaikan');await loadAll();go(S.tab);
 }
+
+/* ---------- ORDER BARANG KE PEMASOK (staf) ---------- */
+function viewOrderBarang(el){
+  el.innerHTML=`<div class="flex justify-between items-center mb-4 gap-3"><p class="text-sm text-slate-400">Pesan barang ke pemasok. Pemasok membuat surat jalan dari order ini, lalu barang diterima di tab Pasokan.</p><button onclick="formOrderBarang()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-cart-flatbed mr-1.5"></i>Order barang</button></div>`+
+  tbl(['Order','Pemasok','Barang','Status',''],S.OB.map(o=>[`<span class="font-mono font-bold">${esc(o.no_po)}</span><div class="text-[11px] text-slate-500">${fmtTgl(o.created_at)}${o.dibuat_oleh?' · '+esc(o.dibuat_oleh):''}</div>`,`<strong>${esc(o.supplier_nama||o.supplier_user)}</strong>`,`${esc(o.nama_barang)} <strong class="font-mono">×${o.jumlah}</strong>${o.catatan?`<div class="text-[11px] text-slate-500">${esc(o.catatan)}</div>`:''}`,pill(o.status,poCls(o.status)),
+    o.status==='Dipesan'?`<button onclick="batalPO(${o.id})" class="${C.bad}">Batalkan</button>`:'']),'Belum ada order barang.');
+}
+function formOrderBarang(){
+  if(!S.Sp.length)return toast('Belum ada pemasok terdaftar. Pemasok mendaftar lewat halaman Login.',false);
+  formModal('Order barang ke pemasok',[{k:'sp',l:'Pemasok',type:'select',opts:S.Sp.map(x=>[x.username,x.name])},{k:'p',l:'Barang yang sudah ada',type:'select',opts:[['','— Barang baru (ketik di bawah) —'],...S.P.map(p=>[p.id,p.nama])]},{k:'n',l:'Nama barang baru',req:false,p:'diisi bila barang baru'},{k:'j',l:'Jumlah (unit)',type:'number',min:1,v:10},{k:'c',l:'Catatan (opsional)',req:false}],async v=>{
+    const pr=S.P.find(x=>String(x.id)===v.p),nama=pr?pr.nama:v.n;if(!nama)return 'Pilih barang atau isi nama barang baru.';
+    const sp=S.Sp.find(x=>x.username===v.sp);
+    const r=await saveRow(x=>sb.from('order_barang').insert([x]),{no_po:'PO-'+Math.floor(100000+Math.random()*900000),supplier_user:v.sp,supplier_nama:sp?sp.name:v.sp,nama_barang:nama,jumlah:+v.j,catatan:v.c||null,status:'Dipesan',dibuat_oleh:who()});
+    if(r.error)return r.error.message+' (jalankan setup_semua.sql)';toast('Order terkirim ke pemasok');await loadAll();go(S.tab)},'Kirim order');
+}
+async function batalPO(id){if(!confirm('Batalkan order ini?'))return;await sb.from('order_barang').delete().eq('id',id).eq('status','Dipesan');toast('Order dibatalkan');await loadAll();go(S.tab)}

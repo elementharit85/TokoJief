@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Masuk · Toko Jief</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}</script>
+<style>.bg-dots{background:radial-gradient(900px 420px at 90% -8%,rgba(220,38,38,.30),transparent 60%),radial-gradient(700px 380px at -10% 0%,rgba(244,63,94,.16),transparent 60%),#020617;background-attachment:fixed}</style>
+</head>
+<body class="text-slate-100 font-sans antialiased bg-dots min-h-screen">
+<div class="absolute top-4 right-4"><button type="button" class="theme-btn w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700" onclick="toggleTheme()" aria-label="Ganti mode terang atau gelap"></button></div>
+<main class="min-h-screen flex items-center justify-center p-4"><div id="box" class="w-full max-w-sm bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-2xl"></div></main>
+<script>
+const sb=supabase.createClient("https://vqpnpjvqvpkgtzxtpiai.supabase.co","sb_publishable_CIEcioCBR86dpspCRiyi5A_SGZA9hCB");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qs=new URLSearchParams(location.search),next=qs.get('next');
+const HOME={customer:'index.html',kasir:'kasir.html',karyawan:'karyawan.html',user:'karyawan.html',supplier:'supplier.html'};
+const NAMA={customer:'Pelanggan',kasir:'Kasir Admin',karyawan:'Karyawan',user:'Karyawan',supplier:'Pemasok',admin:'Owner'};
+const inp='w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-600 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20';
+const btn='w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold transition disabled:opacity-50';
+let tab='masuk',jenis='customer',me=null;
+try{me=JSON.parse(localStorage.getItem('aktif_user')||'null')}catch(e){}
+
+const logo=(t,s)=>`<div class="text-center mb-5"><div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-red-900/40"><i class="fa-solid fa-basket-shopping text-xl text-white"></i></div><h1 class="text-xl font-extrabold tracking-tight">${t}</h1><p class="text-xs text-slate-400 mt-1">${s}</p></div>`;
+function render(){
+  if(me&&me.role!=='admin'&&qs.get('msg')!=='noaccess'&&!qs.get('ganti')){
+    $('box').innerHTML=logo('Sudah masuk','Sebagai '+esc(me.name)+' · '+NAMA[me.role])+`<a href="${HOME[me.role]||'index.html'}" class="${btn} block text-center">Lanjut ke ${me.role==='customer'?'toko':'panel '+NAMA[me.role]}</a><button onclick="keluar()" class="w-full mt-2 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Keluar dan ganti akun</button>`;return;
+  }
+  const reg=tab==='daftar';
+  $('box').innerHTML=logo('Toko Jief',reg?'Buat akun baru':'Masuk ke akun kamu')+
+  (qs.get('msg')==='noaccess'?`<div class="mb-3 p-3 rounded-xl bg-amber-500/10 text-amber-400 text-xs">Akun ini tidak punya akses ke halaman tersebut. Masuk dengan akun lain.</div>`:'')+
+  `<div class="grid grid-cols-2 gap-1 p-1 bg-slate-950 rounded-xl mb-4 text-sm font-semibold"><button onclick="tab='masuk';render()" class="py-2 rounded-lg ${!reg?'bg-slate-800':'text-slate-400'}">Masuk</button><button onclick="tab='daftar';render()" class="py-2 rounded-lg ${reg?'bg-slate-800':'text-slate-400'}">Daftar</button></div>
+  ${reg?`<div class="grid grid-cols-2 gap-2 mb-3">${[['customer','Pelanggan','fa-cart-shopping'],['supplier','Pemasok','fa-truck']].map(([k,l,i])=>`<button type="button" onclick="jenis='${k}';render()" class="py-2.5 rounded-xl text-xs font-semibold border ${jenis===k?'bg-red-600 border-red-500 text-white':'bg-slate-950 border-slate-700 text-slate-300'}"><i class="fa-solid ${i} mr-1.5"></i>${l}</button>`).join('')}</div>`:''}
+  <form onsubmit="${reg?'daftar':'masuk'}(event)" class="space-y-3">
+   ${reg?`<input id="nama" class="${inp}" placeholder="${jenis==='supplier'?'Nama perusahaan / distributor':'Nama lengkap'}" required>`:''}
+   <input id="user" class="${inp}" placeholder="Username" required autocomplete="username" autocapitalize="none">
+   <input id="pass" type="password" class="${inp}" placeholder="Kata sandi" required autocomplete="${reg?'new-password':'current-password'}">
+   ${reg&&jenis==='customer'?`<div><input id="pin" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\\D/g,'')" class="${inp} font-mono tracking-[.4em]" placeholder="PIN ATM 6 angka" required><p class="text-[11px] text-slate-500 mt-1.5">Akun ATM Digital dibuat otomatis dengan saldo awal Rp 25.000.</p></div>`:''}
+   ${reg&&jenis==='supplier'?`<input id="hp" inputmode="tel" class="${inp}" placeholder="Nomor WhatsApp" required>`:''}
+   <div id="msg" class="text-xs text-red-400 min-h-[1rem]"></div><button class="${btn}">${reg?(jenis==='supplier'?'Daftar sebagai pemasok':'Daftar dan ambil Rp 25.000'):'Masuk'}</button></form>
+  <p class="text-center text-xs text-slate-500 mt-5">Akun kasir dan karyawan dibuat oleh Owner.<br><a href="owner.html" class="text-red-400 font-semibold">Masuk sebagai Owner</a> · <a href="index.html" class="text-slate-400 hover:text-red-400">Ke toko</a></p>`;
+}
+function keluar(){localStorage.removeItem('aktif_user');me=null;history.replaceState(null,'','login.html?ganti=1');render()}
+function selesai(m){
+  localStorage.setItem('aktif_user',JSON.stringify(m));
+  const h=HOME[m.role]||'index.html';location.replace(next&&next===h?next:h);
+}
+async function masuk(e){
+  e.preventDefault();const msg=t=>$('msg').textContent=t;
+  const {data:m,error}=await sb.from('profiles').select('*').eq('username',$('user').value.trim().toLowerCase()).eq('password',$('pass').value).maybeSingle();
+  if(error)return msg('Gagal terhubung: '+error.message);
+  if(!m)return msg('Username atau kata sandi salah.');
+  if(m.role==='admin')return msg('Akun Owner masuk lewat halaman Owner.');
+  if(m.status==='pending')return msg('Akun belum disetujui.');
+  if(m.status==='ditolak')return msg('Pendaftaran akun ini ditolak.');
+  selesai(m);
+}
+async function daftar(e){
+  e.preventDefault();const msg=t=>$('msg').textContent=t;
+  const nama=$('nama').value.trim(),user=$('user').value.trim().toLowerCase(),pass=$('pass').value;
+  if(!/^[a-z0-9_]{3,20}$/.test(user))return msg('Username 3–20 karakter: huruf kecil, angka, garis bawah.');
+  const {data:ex}=await sb.from('profiles').select('username').eq('username',user).maybeSingle();
+  if(ex)return msg('Username sudah dipakai.');
+  if(jenis==='supplier'){
+    const row={name:nama,username:user,password:pass,role:'supplier',status:'aktif',hp:$('hp').value.trim()};
+    let r=await sb.from('profiles').insert([row]);
+    if(r.error&&/hp/.test(r.error.message)){delete row.hp;r=await sb.from('profiles').insert([row])}
+    if(r.error)return msg('Pendaftaran gagal: '+r.error.message);
+    return selesai(row);
+  }
+  const pin=$('pin').value;if(!/^\d{6}$/.test(pin))return msg('PIN harus 6 angka.');
+  const row={name:nama,username:user,password:pass,role:'customer',status:'aktif'};
+  const {error:e1}=await sb.from('profiles').insert([row]);if(e1)return msg('Pendaftaran gagal: '+e1.message);
+  const rnd=n=>Array.from({length:n},()=>Math.floor(Math.random()*10)).join('');
+  const {error:e2}=await sb.from('atm_accounts').insert([{username:user,nama:nama,no_kartu:'5241'+rnd(12),no_rekening:'88'+rnd(8),pin:pin,saldo:25000}]);
+  if(e2)return msg('Akun dibuat, tetapi ATM gagal: '+e2.message+' (jalankan setup_semua.sql). Kamu bisa membuka ATM nanti lewat halaman ATM.');
+  await sb.from('atm_transactions').insert([{username:user,tipe:'masuk',judul:'Bonus pendaftaran',sub:'Saldo awal akun baru',nominal:25000,saldo_akhir:25000}]);
+  selesai(row);
+}
+render();
+</script>
+</body>
+</html>

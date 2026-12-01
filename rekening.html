@@ -85,6 +85,8 @@
     .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   </style>
 
+<script src="theme.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style id="tema-merah">
 :root{--bg:#020617;--card-bg:#0f172a;--text:#f1f5f9;--border:#1e293b;--primary:#ef4444}
@@ -159,7 +161,7 @@ input,select,textarea{background:#020617;color:#f1f5f9;border:1px solid #334155!
       <div>
         <strong>Bank Central Asia (BCA)</strong><br>
         <code style="font-size: 14px; font-weight: bold; color: var(--primary);">876543210</code><br>
-        <small style="color: #666;">a/n Toko Jief</small>
+        <small style="color: #666;">a/n Warung Amba</small>
       </div>
       <button class="btn-copy" onclick="salinTeks('876543210')">Salin</button>
     </div>
@@ -168,7 +170,7 @@ input,select,textarea{background:#020617;color:#f1f5f9;border:1px solid #334155!
       <div>
         <strong>Bank Mandiri</strong><br>
         <code style="font-size: 14px; font-weight: bold; color: var(--primary);">142000987654</code><br>
-        <small style="color: #666;">a/n Toko Jief</small>
+        <small style="color: #666;">a/n Warung Amba</small>
       </div>
       <button class="btn-copy" onclick="salinTeks('142000987654')">Salin</button>
     </div>
@@ -574,7 +576,7 @@ input,select,textarea{background:#020617;color:#f1f5f9;border:1px solid #334155!
   }
 
   function salinSemuaRekening() {
-    const data = "BCA: 876543210 (a/n Toko Jief)\nMandiri: 142000987654 (a/n Toko Jief)\nNMID QRIS: ID1020304050607";
+    const data = "BCA: 876543210 (a/n Warung Amba)\nMandiri: 142000987654 (a/n Warung Amba)\nNMID QRIS: ID1020304050607";
     navigator.clipboard.writeText(data).then(() => {
       alert("Seluruh data rekening penampungan berhasil disalin!");
     });
@@ -599,5 +601,6 @@ input,select,textarea{background:#020617;color:#f1f5f9;border:1px solid #334155!
   }
 </script>
 
+<button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Ganti mode terang atau gelap" style="position:fixed;right:14px;bottom:14px;width:44px;height:44px;border-radius:50%;border:1px solid #475569;background:#0f172a;color:#fbbf24;font-size:16px;z-index:50;cursor:pointer"></button>
 </body>
 </html>

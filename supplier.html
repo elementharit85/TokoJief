@@ -3,34 +3,40 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Portal Pemasok · Warung Amba</title>
+<title>Portal Pemasok · Toko Jief</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="theme.js"></script>
 <script src="core.js"></script>
 </head>
 <body class="text-slate-100 font-sans antialiased min-h-screen">
 <script>
+/* Order masuk dari toko */
+function viewOrderMasuk(el){
+  el.innerHTML=tbl(['Order','Barang','Status',''],S.OB.map(o=>[`<span class="font-mono font-bold">${esc(o.no_po)}</span><div class="text-[11px] text-slate-500">${fmtTgl(o.created_at)}${o.dibuat_oleh?' · '+esc(o.dibuat_oleh):''}</div>`,
+    `<strong>${esc(o.nama_barang)}</strong> <span class="font-mono">×${o.jumlah}</span>${o.catatan?`<div class="text-[11px] text-slate-500">${esc(o.catatan)}</div>`:''}`,pill(o.status,poCls(o.status)),
+    o.status==='Dipesan'?`<div class="flex gap-1.5 flex-wrap"><button onclick="formKirim(${o.id})" class="${C.ok}"><i class="fa-solid fa-truck-fast mr-1"></i>Buat surat jalan</button><button onclick="tolakPO(${o.id})" class="${C.bad}">Tolak</button></div>`:'']),'Belum ada order dari toko.');
+}
+async function tolakPO(id){if(!confirm('Tolak order ini?'))return;const {error}=await sb.from('order_barang').update({status:'Ditolak'}).eq('id',id);if(error)return toast(error.message,false);toast('Order ditolak');await loadAll();go(S.tab)}
+
+/* Riwayat surat jalan */
 function viewKirim(el){
   const owner=S.me.role==='admin',mine=S.D.filter(d=>owner||d.supplier_user===S.me.username);
-  el.innerHTML=`<div class="flex justify-between items-center mb-4"><p class="text-sm text-slate-400">${owner?'Semua kiriman dari pemasok.':'Riwayat kiriman milik '+esc(S.me.name)+'.'}</p><button onclick="formKirim()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-plus mr-1.5"></i>Surat jalan</button></div>`+
-  tbl(['Resi','Barang','Jumlah','Harga asli','Status',''],mine.map(d=>[`<span class="font-mono">#${esc(d.resi)}</span>${owner?`<div class="text-[11px] text-slate-500">${esc(d.nama_supplier)}</div>`:''}`,`${thumb(d)} <strong>${esc(d.nama_barang)}</strong>${gr(d)}`,'+'+d.jumlah_stok,`<span class="font-mono">${rp(d.harga_beli)}</span>`,pill(d.status,d.status==='Diterima'?'bg-green-500/15 text-green-400':'bg-amber-500/15 text-amber-400'),
+  el.innerHTML=`<div class="flex justify-between items-center mb-4 gap-3"><p class="text-sm text-slate-400">${owner?'Semua kiriman dari pemasok.':'Riwayat kiriman milik '+esc(S.me.name)+'.'}</p><button onclick="formKirim()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-plus mr-1.5"></i>Surat jalan</button></div>`+
+  tbl(['Resi','Barang','Jumlah','Harga asli','Status',''],mine.map(d=>[`<span class="font-mono">#${esc(d.resi)}</span>${d.po_no?`<div class="text-[11px] text-slate-500">${esc(d.po_no)}</div>`:''}${owner?`<div class="text-[11px] text-slate-500">${esc(d.nama_supplier)}</div>`:''}`,`${thumb(d)} <strong>${esc(d.nama_barang)}</strong>${gr(d)}`,'+'+d.jumlah_stok,`<span class="font-mono">${rp(d.harga_beli)}</span>`,pill(d.status,d.status==='Diterima'?'bg-green-500/15 text-green-400':'bg-amber-500/15 text-amber-400'),
     d.status==='Dikirim'?`<div class="flex gap-1.5">${owner?`<button onclick="terimaPasokan(${d.id})" class="${C.ok}">Terima</button>`:''}<button onclick="doDel('supplier_deliveries',${d.id})" class="${C.bad}">Batalkan</button></div>`:'']),'Belum ada kiriman. Buat surat jalan pertama.');
 }
-function formKirim(){
-  formModal('Surat jalan pengiriman',[{k:'b',l:'Nama barang'},{k:'g',l:'Foto / sample produk (opsional)',type:'file',req:false},{k:'k',l:'Nama kurir',v:S.me.name},{k:'w',l:'Berat bersih per unit (gram)',type:'number',min:0},{k:'j',l:'Jumlah (unit)',type:'number',min:1},{k:'h',l:'Harga asli dari pemasok per unit (Rp)',type:'number',min:0}],async v=>{
-    const {error}=await sb.from('supplier_deliveries').insert([{resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,kurir:v.k,gambar:v.g||null,nama_barang:v.b,berat:+v.w||0,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim'}]);
-    if(error)return error.message;toast('Surat jalan terkirim ke toko');await loadAll();go(S.tab)});
+function formKirim(poId){
+  const po=poId?S.OB.find(x=>x.id===poId):null;
+  formModal(po?'Surat jalan untuk '+po.no_po:'Surat jalan pengiriman',[{k:'b',l:'Nama barang',v:po?po.nama_barang:''},{k:'g',l:'Foto / sample produk (opsional)',type:'file',req:false},{k:'k',l:'Nama kurir',v:S.me.name},{k:'w',l:'Berat bersih per unit (gram)',type:'number',min:0,v:0},{k:'j',l:'Jumlah (unit)',type:'number',min:1,v:po?po.jumlah:''},{k:'h',l:'Harga asli dari pemasok per unit (Rp)',type:'number',min:0}],async v=>{
+    const row={resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,kurir:v.k,gambar:v.g||null,nama_barang:v.b,berat:+v.w||0,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim',po_no:po?po.no_po:null};
+    const r=await saveRow(x=>sb.from('supplier_deliveries').insert([x]),row);
+    if(r.error)return r.error.message;
+    if(po)await sb.from('order_barang').update({status:'Dikirim'}).eq('id',po.id);
+    warnDrop(r.dropped);toast('Surat jalan terkirim ke toko');await loadAll();go(po?'kirim':S.tab)},'Kirim surat jalan');
 }
-function formDaftar(){
-  formModal('Daftar mitra pemasok',[{k:'name',l:'Nama perusahaan / distributor'},{k:'hp',l:'Nomor WhatsApp'},{k:'username',l:'Username'},{k:'password',l:'Kata sandi',type:'password'}],async v=>{
-    const u=v.username.toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(u))return 'Username 3–20 karakter: huruf kecil, angka, garis bawah.';
-    const {data:ex}=await sb.from('profiles').select('username').eq('username',u).maybeSingle();if(ex)return 'Username sudah dipakai.';
-    const {error}=await sb.from('profiles').insert([{name:v.name,hp:v.hp,username:u,password:v.password,role:'supplier',status:'aktif'}]);
-    if(error)return error.message;toast('Akun mitra dibuat. Silakan masuk.')});
-}
-boot({title:'Portal Pemasok',sub:'Kirim barang ke toko dan pantau penerimaannya',icon:'fa-truck',roles:['supplier'],
-  extra:`<button onclick="formDaftar()" class="w-full mt-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Daftar sebagai mitra baru</button>`,
-  tabs:[['kirim','Pengiriman','fa-truck',viewKirim]]});
+boot({title:'Portal Pemasok',sub:'Terima order dari toko dan kirim barang',icon:'fa-truck',roles:['supplier'],
+  tabs:[['order','Order masuk','fa-inbox',viewOrderMasuk],['kirim','Surat jalan','fa-truck',viewKirim]]});
 </script>
 </body>
 </html>

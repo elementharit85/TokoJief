@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Amba Pay · ATM Digital</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="theme.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <script>window.jsQR||document.write('<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>')</script>
@@ -23,26 +24,37 @@
 <div class="max-w-md mx-auto min-h-[100dvh] flex flex-col relative">
 
 <!-- LOGIN -->
-<section id="vLogin" class="flex-1 flex flex-col justify-center p-6">
+<section id="vLogin" class="flex-1 flex flex-col justify-center p-6 relative">
+  <button type="button" class="theme-btn absolute top-4 right-4 w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300" onclick="toggleTheme()" aria-label="Ganti mode terang atau gelap"></button>
   <div class="text-center mb-7">
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/25"><i class="fa-solid fa-credit-card text-2xl text-white"></i></div>
     <h1 class="text-2xl font-extrabold tracking-tight">Amba Pay</h1>
     <p class="text-sm text-slate-400 mt-1">ATM Digital untuk pelanggan Warung Amba</p>
   </div>
-  <form onsubmit="login(event)" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 space-y-3">
+  <form id="fLogin" onsubmit="login(event)" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 space-y-3">
     <input id="lUser" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20" placeholder="Username" required autocomplete="username">
     <input id="lPin" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'')" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-lg font-mono tracking-[.5em] focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20" placeholder="PIN 6 angka" required autocomplete="current-password">
     <div id="lMsg" class="text-xs text-rose-400 min-h-[1rem]"></div>
     <button class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold transition">Masuk ATM</button>
   </form>
-  <a href="index.html" class="text-center text-xs text-slate-400 hover:text-red-400 mt-5">Belum punya akun? Daftar di toko, saldo awal Rp 25.000</a>
+  <form id="fOpen" onsubmit="bukaRekening(event)" class="hidden bg-slate-900/95 border border-slate-800 rounded-3xl p-5 space-y-3">
+    <div><div class="font-bold">Buka rekening ATM baru</div><p class="text-xs text-slate-400 mt-0.5">Untuk pengguna lama yang belum punya ATM. Masuk dengan akun toko, lalu buat PIN. Pelanggan mendapat saldo awal Rp 25.000.</p></div>
+    <input id="oUser" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:border-red-500" placeholder="Username akun toko" required autocomplete="username" autocapitalize="none">
+    <input id="oPass" type="password" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:border-red-500" placeholder="Kata sandi akun toko" required autocomplete="current-password">
+    <input id="oPin" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'')" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm font-mono tracking-[.4em] focus:outline-none focus:border-red-500" placeholder="Buat PIN 6 angka" required>
+    <input id="oPin2" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'')" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm font-mono tracking-[.4em] focus:outline-none focus:border-red-500" placeholder="Ulangi PIN" required>
+    <div id="oMsg" class="text-xs text-red-400 min-h-[1rem]"></div>
+    <button class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold transition">Buka rekening</button></form>
+  <button type="button" id="bOpen" onclick="showOpen(true)" class="text-center text-xs text-slate-400 hover:text-red-400 mt-5">Pengguna lama belum punya ATM? <span class="font-semibold text-red-400">Buka rekening baru</span></button>
+  <button type="button" id="bBack" onclick="showOpen(false)" class="hidden text-center text-xs text-slate-400 hover:text-red-400 mt-5">Sudah punya rekening? <span class="font-semibold text-red-400">Masuk ATM</span></button>
+  <a href="login.html" class="text-center text-xs text-slate-500 hover:text-red-400 mt-3">Belum punya akun toko? Daftar di halaman Login</a>
 </section>
 
 <!-- APP -->
 <section id="vApp" class="hidden flex-1 flex flex-col">
   <header class="px-5 pt-5 pb-3 flex items-center justify-between">
     <div><div class="text-xs text-slate-400">Selamat datang</div><div id="hName" class="font-bold"></div></div>
-    <div class="flex gap-2"><a href="index.html" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-red-400" aria-label="Ke toko"><i class="fa-solid fa-store"></i></a>
+    <div class="flex gap-2"><button type="button" class="theme-btn w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300" onclick="toggleTheme()" aria-label="Ganti mode terang atau gelap"></button><a href="index.html" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 hover:text-red-400" aria-label="Ke toko"><i class="fa-solid fa-store"></i></a>
     <button onclick="logout()" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-rose-400" aria-label="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button></div>
   </header>
   <div id="content" class="flex-1 overflow-y-auto px-5 pb-28"></div>
@@ -72,7 +84,22 @@ function closeSheet(){$('sheet').classList.add('hidden');busy=false}
   try{const s=JSON.parse(sessionStorage.getItem('atm_sess')||'null');if(s){return enter(s.u,s.p,true)}}catch(e){}
   try{const u=JSON.parse(localStorage.getItem('aktif_user')||'null');if(u&&u.username)$('lUser').value=u.username}catch(e){}
 })();
-async function login(e){e.preventDefault();const r=await enter($('lUser').value.trim().toLowerCase(),$('lPin').value);if(!r)$('lMsg').textContent='Username atau PIN salah, atau akun ATM belum dibuat.'}
+function showOpen(on){$('fOpen').classList.toggle('hidden',!on);$('fLogin').classList.toggle('hidden',on);$('bOpen').classList.toggle('hidden',on);$('bBack').classList.toggle('hidden',!on)}
+async function bukaRekening(e){
+  e.preventDefault();const msg=t=>$('oMsg').textContent=t,u=$('oUser').value.trim().toLowerCase(),pin=$('oPin').value;
+  if(!/^\d{6}$/.test(pin))return msg('PIN harus 6 angka.');if(pin!==$('oPin2').value)return msg('Ulangi PIN tidak sama.');
+  const {data:m}=await sb.from('profiles').select('*').eq('username',u).eq('password',$('oPass').value).maybeSingle();
+  if(!m)return msg('Username atau kata sandi akun toko salah.');
+  if(m.role==='supplier')return msg('Akun pemasok tidak memakai ATM.');
+  const {data:ex}=await sb.from('atm_accounts').select('username').eq('username',u).maybeSingle();
+  if(ex)return msg('Rekening ATM sudah ada. Masuk dengan PIN kamu.');
+  const rnd=n=>Array.from({length:n},()=>Math.floor(Math.random()*10)).join(''),bonus=m.role==='customer'?25000:0;
+  const {error}=await sb.from('atm_accounts').insert([{username:u,nama:m.name,no_kartu:'5241'+rnd(12),no_rekening:'88'+rnd(8),pin:pin,saldo:bonus}]);
+  if(error)return msg('Gagal membuat rekening: '+error.message);
+  if(bonus)await sb.from('atm_transactions').insert([{username:u,tipe:'masuk',judul:'Bonus pembukaan rekening',sub:'Saldo awal rekening baru',nominal:bonus,saldo_akhir:bonus}]);
+  toast('Rekening ATM dibuat'+(bonus?', saldo awal Rp 25.000':''));await enter(u,pin);
+}
+async function login(e){e.preventDefault();const r=await enter($('lUser').value.trim().toLowerCase(),$('lPin').value);if(!r)$('lMsg').textContent='Username atau PIN salah. Belum punya rekening? Pilih Buka rekening baru di bawah.'}
 async function enter(u,p,silent){
   const {data}=await sb.from('atm_accounts').select('*').eq('username',u).eq('pin',p).maybeSingle();
   if(!data){if(silent)sessionStorage.removeItem('atm_sess');return false}

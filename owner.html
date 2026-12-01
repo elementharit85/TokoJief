@@ -6,15 +6,17 @@
 <title>Owner · Warung Amba</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="theme.js"></script>
 <script src="core.js"></script>
 </head>
 <body class="text-slate-100 font-sans antialiased min-h-screen">
 <script>
-boot({title:'Owner',sub:'Panel pemilik toko: kendali penuh atas produk, pesanan, akun, voucher, dan pasokan',icon:'fa-crown',roles:['admin'],tabs:[
+boot({title:'Owner',sub:'Panel pemilik toko: kendali penuh atas produk, pesanan, akun, voucher, dan pasokan',icon:'fa-crown',roles:['admin'],local:true,tabs:[
 ['ringkasan','Ringkasan','fa-chart-pie',viewRingkasan],
 ['produk','Produk','fa-box',el=>viewProduk(el,{add:1,edit:1,del:1})],
 ['harga','Harga','fa-tags',viewHarga],
 ['pesanan','Pesanan','fa-receipt',el=>viewPesanan(el,{act:1,del:1})],
+['po','Order barang','fa-cart-flatbed',viewOrderBarang],
 ['pasokan','Pasokan','fa-truck',viewPasokan],
 ['atm','ATM','fa-credit-card',viewAtmOwner],
 ['topup','Top up','fa-wallet',viewTopup],

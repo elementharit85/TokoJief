@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kasir Admin · JiefToko</title>
+<title>Kasir Admin · Warung Amba</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="theme.js"></script>
 <script src="core.js"></script>
 </head>
 <body class="text-slate-100 font-sans antialiased min-h-screen">
@@ -14,6 +15,7 @@ boot({title:'Kasir Admin',sub:'Verifikasi pembayaran, kelola produk dan stok',ic
 ['pesanan','Pesanan','fa-receipt',el=>viewPesanan(el,{act:1})],
 ['produk','Produk','fa-box',el=>viewProduk(el,{add:1,edit:1,del:1})],
 ['topup','Top up','fa-wallet',viewTopup],
+['po','Order barang','fa-cart-flatbed',viewOrderBarang],
 ['pasokan','Pasokan','fa-truck',viewPasokan]
 ]});
 </script>
