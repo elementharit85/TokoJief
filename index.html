@@ -75,6 +75,7 @@ const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLE_L={admin:'Owner',kasir:'Kasir',karyawan:'Karyawan',user:'Karyawan'};
+const itemTxt=i=>esc(i.nama)+(+i.berat>0?' '+i.berat+' g':'')+' ×'+i.qty;
 let me=JSON.parse(localStorage.getItem('aktif_user')||'null'),prods=[],cart=[],voc={kode:'DISKON12',diskon:12},vPasang=null,q='',filt='all',saldo=null,payTimer=null,payPoll=null,payCh=null,afterLogin=null;
 
 /* ---------- util ---------- */
@@ -111,8 +112,8 @@ function renderGrid(){
   $('grid').innerHTML=l.map(i=>{
     const habis=i.stok<=0,low=!habis&&i.stok<=min(i),inC=cart.find(c=>c.id===i.id);
     return `<div id="p${i.id}" class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 flex flex-col">
-      <div ${i.gambar?`onclick="zoomImg(${i.id})" role="button" tabindex="0" aria-label="Perbesar gambar ${esc(i.nama)}"`:''} class="${i.gambar?'aspect-square bg-white cursor-zoom-in':'h-24 bg-slate-950 text-5xl'} rounded-xl flex items-center justify-center mb-3 overflow-hidden ${habis?'opacity-40':''}">${i.gambar?`<img src="${esc(i.gambar)}" alt="${esc(i.nama)}" class="w-full h-full object-contain">`:esc(i.icon||'📦')}</div>
-      <div class="text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5rem]">${esc(i.nama)}</div>
+      <div ${i.gambar?`onclick="zoomImg(${i.id})" role="button" tabindex="0" aria-label="Perbesar gambar ${esc(i.nama)}"`:''} class="${i.gambar?'aspect-square bg-white cursor-zoom-in':'h-24 bg-slate-950 text-5xl'} rounded-xl flex items-center justify-center mb-3 overflow-hidden ${habis?'opacity-40':''}">${i.gambar?`<img src="${esc(i.gambar)}" alt="${esc(i.nama)}" class="w-full h-full object-contain">`:'<i class="fa-solid fa-box text-slate-700 text-4xl"></i>'}</div>
+      <div class="text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5rem]">${esc(i.nama)}<span class="block text-[11px] font-normal text-slate-500">${i.berat>0?i.berat+' g':'&nbsp;'}</span></div>
       <div class="font-mono font-bold text-red-400 mt-1">${rp(i.harga)}</div>
       <div class="text-[11px] mb-3 ${habis?'text-rose-400':low?'text-amber-400':'text-slate-500'}">${habis?'Stok habis':low?'Sisa '+i.stok:'Stok '+i.stok}</div>
       <button onclick="addCart(${i.id})" ${habis?'disabled':''} class="mt-auto py-2 rounded-xl text-sm font-semibold transition ${habis?'bg-slate-800 text-slate-500':'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500'}">${habis?'Habis':inC?`Tambah (${inC.qty})`:'Tambah'}</button></div>`}).join('');
@@ -120,7 +121,7 @@ function renderGrid(){
 
 function zoomImg(id){
   const p=prods.find(x=>x.id===id);if(!p||!p.gambar)return;
-  modal(head(esc(p.nama),rp(p.harga))+`<div class="px-5 pb-5"><div class="bg-white rounded-2xl overflow-hidden"><img src="${esc(p.gambar)}" alt="${esc(p.nama)}" class="w-full max-h-[60dvh] object-contain"></div><button onclick="closeModal();addCart(${p.id})" ${p.stok<=0?'disabled':''} class="${btnP} mt-4">${p.stok<=0?'Stok habis':'Tambah ke keranjang'}</button></div>`);
+  modal(head(esc(p.nama),rp(p.harga)+(p.berat>0?' · '+p.berat+' g':''))+`<div class="px-5 pb-5"><div class="bg-white rounded-2xl overflow-hidden"><img src="${esc(p.gambar)}" alt="${esc(p.nama)}" class="w-full max-h-[60dvh] object-contain"></div><button onclick="closeModal();addCart(${p.id})" ${p.stok<=0?'disabled':''} class="${btnP} mt-4">${p.stok<=0?'Stok habis':'Tambah ke keranjang'}</button></div>`);
 }
 
 /* ---------- keranjang ---------- */
@@ -136,7 +137,7 @@ function updateBar(){const n=cart.reduce((s,c)=>s+c.qty,0);$('cartBar').classLis
 function openCart(){
   if(!cart.length)return;const t=calc();
   modal(head('Keranjang belanja',cart.length+' jenis barang')+`<div class="px-5 space-y-3">
-    ${cart.map(c=>`<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center text-2xl overflow-hidden">${c.gambar?`<img src="${esc(c.gambar)}" alt="" class="w-full h-full object-cover">`:esc(c.icon||'📦')}</div><div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(c.nama)}</div><div class="text-xs text-slate-400 font-mono">${rp(c.harga)}</div></div>
+    ${cart.map(c=>`<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center text-2xl overflow-hidden">${c.gambar?`<img src="${esc(c.gambar)}" alt="" class="w-full h-full object-cover">`:'<i class="fa-solid fa-box text-slate-600"></i>'}</div><div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(c.nama)}${c.berat>0?' <span class="text-xs text-slate-500 font-normal">· '+c.berat+' g</span>':''}</div><div class="text-xs text-slate-400 font-mono">${rp(c.harga)}</div></div>
       <div class="flex items-center gap-2"><button onclick="chQty(${c.id},-1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Kurangi">−</button><span class="w-5 text-center text-sm font-mono">${c.qty}</span><button onclick="chQty(${c.id},1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Tambah">+</button></div></div>`).join('')}
     <div class="flex gap-2 pt-2"><input id="vIn" class="${inp} font-mono uppercase" placeholder="Kode voucher"><button onclick="pakaiVoucher()" class="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Pakai</button></div>
     <div id="vMsg" class="text-xs ${vPasang?'text-red-400':''}">${vPasang?`Voucher ${vPasang.kode} aktif, diskon ${vPasang.diskon}%`:''}</div>
@@ -218,7 +219,7 @@ async function openOrders(){
   modal(head('Pesanan saya')+`<div class="px-5 pb-5 space-y-2">${(data||[]).length?data.map(o=>{
     const lunas=o.status.includes('Lunas'),pend=o.status==='Pending Pembayaran';
     return `<div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800"><div class="flex justify-between text-sm"><span class="font-mono font-bold">#${esc(o.order_id)}</span><span class="font-mono">${rp(o.total)}</span></div>
-    <div class="text-xs text-slate-400 mt-1 truncate">${(o.items||[]).map(i=>esc(i.nama)+' ×'+i.qty).join(', ')}</div>
+    <div class="text-xs text-slate-400 mt-1 truncate">${(o.items||[]).map(itemTxt).join(', ')}</div>
     <div class="flex items-center justify-between mt-2"><span class="text-[11px] px-2 py-1 rounded-md font-semibold ${lunas?'bg-green-500/15 text-green-400':pend?'bg-amber-500/15 text-amber-400':'bg-slate-800 text-slate-300'}">${esc(o.status)}</span>
     ${pend?`<button onclick='openPay(${JSON.stringify({order_id:o.order_id,total:o.total}).replace(/'/g,"&#39;")})' class="text-xs px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Bayar</button>`:''}</div></div>`}).join(''):'<p class="text-sm text-slate-400 py-8 text-center">Belum ada pesanan. Pilih produk lalu masukkan ke keranjang.</p>'}</div>`);
 }
@@ -228,37 +229,78 @@ async function checkout(){
   if(!me){afterLogin=()=>openCart();return openAuth('daftar')}
   if(me.role!=='customer')return toast('Gunakan akun pelanggan untuk berbelanja',false);
   const t=calc(),id='ORD-'+Math.floor(100000+Math.random()*900000);
-  const {error}=await sb.from('orders').insert([{order_id:id,customer_user:me.username,customer_name:me.name,items:cart.map(({gambar,...r})=>r),subtotal:t.sub,diskon:t.pot,total:t.total,voucher_kode:vPasang?vPasang.kode:null,status:'Pending Pembayaran',metode_bayar:'',disetujui_oleh:null}]);
+  const {error}=await sb.from('orders').insert([{order_id:id,customer_user:me.username,customer_name:me.name,items:cart.map(({gambar,...r})=>({...r,hb:+(prods.find(b=>b.id===r.id)||{}).harga_beli||0})),subtotal:t.sub,diskon:t.pot,total:t.total,voucher_kode:vPasang?vPasang.kode:null,status:'Pending Pembayaran',metode_bayar:'',disetujui_oleh:null}]);
   if(error)return toast('Pesanan gagal: '+error.message,false);
   for(const it of cart){const p=prods.find(b=>b.id===it.id);await sb.from('products').update({stok:Math.max(0,(p?p.stok:0)-it.qty)}).eq('id',it.id)}
   cart=[];vPasang=null;updateBar();renderGrid();
   openPay({order_id:id,total:t.total});
 }
-function openPay(o,tab='qris'){
-  stopPay();
-  const qris=tab==='qris';
-  modal(head('Pembayaran','Pesanan #'+esc(o.order_id))+`<div class="px-5 pb-5">
-    <div class="text-center mb-4"><div class="text-xs text-slate-400">Total bayar</div><div class="text-3xl font-extrabold font-mono tracking-tight">${rp(o.total)}</div></div>
-    <div class="grid grid-cols-2 gap-1 p-1 bg-slate-950 rounded-xl mb-4 text-sm font-semibold">
-      <button onclick='openPay(${JSON.stringify(o)},"qris")' class="py-2 rounded-lg ${qris?'bg-slate-800':'text-slate-400'}"><i class="fa-solid fa-qrcode mr-1.5"></i>QRIS</button>
-      <button onclick='openPay(${JSON.stringify(o)},"tunai")' class="py-2 rounded-lg ${!qris?'bg-slate-800':'text-slate-400'}"><i class="fa-solid fa-money-bill mr-1.5"></i>Tunai</button></div>
-    <div id="payBody">${qris?`
-      <div class="flex flex-col items-center">
-        <div class="relative bg-white p-5 rounded-2xl"><div id="qrBox"></div><div class="scanline absolute left-2 right-2 h-0.5 bg-red-500/80 shadow-[0_0_10px_#ef4444]"></div></div>
-        <p class="text-sm text-slate-300 mt-4 text-center">Buka <a href="atm.html" target="_blank" class="text-red-400 font-semibold underline">ATM Digital</a>, pilih Scan, lalu arahkan kamera ke kode ini.</p>
-        <p class="text-xs text-slate-500 mt-2">Berlaku <span id="cd" class="font-mono text-amber-400">10:00</span> · menunggu pembayaran…</p>
-        <button onclick="navigator.clipboard.writeText(window._qr).then(()=>toast('Kode QRIS disalin'))" class="mt-3 text-xs text-slate-400 hover:text-red-400"><i class="fa-regular fa-copy mr-1"></i>Salin kode untuk ditempel di ATM</button></div>`
-    :`<p class="text-sm text-slate-300 mb-4">Tunjukkan nomor pesanan <span class="font-mono font-bold">#${esc(o.order_id)}</span> ke kasir lalu bayar tunai. Pesanan lunas setelah kasir menyetujui.</p><button onclick='bayarTunai(${JSON.stringify(o)})' class="${btnP}">Bayar tunai di kasir</button>`}</div></div>`);
-  if(qris)startQris(o);
+/* ---------- metode pembayaran ---------- */
+// Rekening toko sesuai halaman rekening.html. Ubah nomor e-wallet di bawah ini dengan milik toko Anda.
+const TOKO_AN='Warung Amba';
+const TOKO_BANK=[['BCA','876543210'],['Mandiri','142000987654']];
+const TOKO_EWALLET=[['GoPay','0812-0000-0000'],['OVO','0812-0000-0000'],['DANA','0812-0000-0000'],['ShopeePay','0812-0000-0000']];
+const METODE=[['qris','QRIS ATM Digital','fa-qrcode','Scan dari ATM Digital · otomatis lunas'],['saldo','Saldo ATM Digital','fa-wallet','Bayar dengan PIN · otomatis lunas'],['bank','Transfer Bank','fa-building-columns','BCA, Mandiri · dicek kasir'],['ewallet','E-Wallet','fa-mobile-screen-button','GoPay, OVO, DANA, ShopeePay · dicek kasir'],['tunai','Tunai di Kasir','fa-money-bill-wave','Bayar langsung di kasir']];
+function openPay(o,m,sub){
+  stopPay();const O=JSON.stringify(o);
+  const top=`<div class="text-center mb-4"><div class="text-xs text-slate-400">Total bayar</div><div class="text-3xl font-extrabold font-mono tracking-tight">${rp(o.total)}</div></div>`;
+  if(!m){
+    modal(head('Pilih metode pembayaran','Pesanan #'+esc(o.order_id))+`<div class="px-5 pb-5">${top}<div class="space-y-2">${METODE.map(x=>`<button onclick='openPay(${O},"${x[0]}")' class="w-full flex items-center gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-red-500 text-left transition"><span class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center"><i class="fa-solid ${x[2]}"></i></span><span class="flex-1"><span class="block text-sm font-semibold">${x[1]}</span><span class="block text-[11px] text-slate-500">${x[3]}</span></span><i class="fa-solid fa-chevron-right text-slate-600 text-xs"></i></button>`).join('')}</div></div>`);
+    return;
+  }
+  const meta=METODE.find(x=>x[0]===m),back=`<button onclick='openPay(${O})' class="text-xs text-slate-400 hover:text-red-400 mb-3"><i class="fa-solid fa-arrow-left mr-1"></i>Ganti metode</button>`;
+  let body='';
+  if(m==='qris')body=`<div class="flex flex-col items-center">
+    <div class="relative bg-white p-5 rounded-2xl"><div id="qrBox"></div><div class="scanline absolute left-2 right-2 h-0.5 bg-red-500/80 shadow-[0_0_10px_#ef4444]"></div></div>
+    <p class="text-sm text-slate-300 mt-4 text-center">Buka <a href="atm.html" target="_blank" class="text-red-400 font-semibold underline">ATM Digital</a>, pilih Scan, lalu arahkan kamera ke kode ini.</p>
+    <p class="text-xs text-slate-500 mt-2">Berlaku <span id="cd" class="font-mono text-amber-400">10:00</span> · menunggu pembayaran…</p>
+    <button onclick="navigator.clipboard.writeText(window._qr).then(()=>toast('Kode QRIS disalin'))" class="mt-3 text-xs text-slate-400 hover:text-red-400"><i class="fa-regular fa-copy mr-1"></i>Salin kode untuk ditempel di ATM</button></div>`;
+  else if(m==='saldo')body=`<div class="p-3 rounded-xl bg-slate-950 flex justify-between text-sm mb-3"><span class="text-slate-400">Saldo ATM kamu</span><span id="sInfo" class="font-mono font-bold">…</span></div>
+    <input id="pinS" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\\D/g,'')" class="${inp} text-lg font-mono tracking-[.5em] text-center" placeholder="PIN ATM">
+    <div id="sMsg" class="text-xs text-red-400 min-h-[1rem] mt-1 text-center"></div><button onclick='paySaldo(${O})' class="${btnP} mt-2">Bayar dengan saldo</button>`;
+  else if(m==='bank'||m==='ewallet'){
+    const L=m==='bank'?TOKO_BANK:TOKO_EWALLET,i=sub||0,[nm,no]=L[i],lab=m==='bank'?'Transfer Bank':'E-Wallet';
+    body=`<div class="grid grid-cols-${L.length>2?'4':'2'} gap-1.5 mb-3">${L.map((x,k)=>`<button onclick='openPay(${O},"${m}",${k})' class="py-2 rounded-lg text-xs font-semibold border ${k===i?'bg-red-600 border-red-500':'bg-slate-950 border-slate-700 text-slate-300'}">${x[0]}</button>`).join('')}</div>
+    <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center"><div class="text-xs text-slate-400">${m==='bank'?'Rekening':'Nomor'} ${nm} · a/n ${TOKO_AN}</div><div class="text-2xl font-mono font-extrabold tracking-wide mt-1">${no}</div>
+      <button onclick="navigator.clipboard.writeText('${no.replace(/-/g,'')}').then(()=>toast('Nomor disalin'))" class="mt-2 text-xs text-red-400"><i class="fa-regular fa-copy mr-1"></i>Salin nomor</button></div>
+    <p class="text-xs text-slate-400 mt-3">Kirim tepat <strong class="text-slate-200 font-mono">${rp(o.total)}</strong> dan tulis berita <strong class="text-slate-200 font-mono">${esc(o.order_id)}</strong>. Pesanan lunas setelah kasir memeriksa pembayaran.</p>
+    <button onclick='konfirmasiManual(${O},"${lab} - ${nm}")' class="${btnP} mt-3">Saya sudah bayar</button>`;
+  }else body=`<p class="text-sm text-slate-300 mb-4">Tunjukkan nomor pesanan <span class="font-mono font-bold">#${esc(o.order_id)}</span> ke kasir lalu bayar tunai. Pesanan lunas setelah kasir menyetujui.</p><button onclick='bayarTunai(${O})' class="${btnP}">Bayar tunai di kasir</button>`;
+  modal(head(meta[1],'Pesanan #'+esc(o.order_id))+`<div class="px-5 pb-5">${back}${top}<div id="payBody">${body}</div></div>`);
+  if(m==='qris')startQris(o);
+  if(m==='saldo')sb.from('atm_accounts').select('saldo').eq('username',me.username).maybeSingle().then(({data})=>{const e=$('sInfo');if(e)e.textContent=data?rp(data.saldo):'Belum punya rekening ATM'});
+}
+function watchPaid(o){
+  const cek=r=>{if(r&&(r.status||'').includes('Lunas')){stopPay();paid(r)}};
+  payCh=sb.channel('pay-'+o.order_id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:'order_id=eq.'+o.order_id},p=>cek(p.new)).subscribe();
+  payPoll=setInterval(async()=>{const {data}=await sb.from('orders').select('*').eq('order_id',o.order_id).maybeSingle();cek(data)},3000);
 }
 function startQris(o){
   const exp=Date.now()+10*60*1000;
   window._qr=['WPAY1',o.order_id,o.total,exp].join('|');
   new QRCode($('qrBox'),{text:window._qr,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
-  payTimer=setInterval(()=>{const s=Math.max(0,Math.floor((exp-Date.now())/1000));const el=$('cd');if(el)el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(!s){stopPay();$('payBody').innerHTML=`<div class="text-center py-6"><p class="text-sm text-slate-300 mb-4">Kode QRIS kedaluwarsa.</p><button onclick='openPay(${JSON.stringify(o)})' class="${btnP}">Buat kode baru</button></div>`}},1000);
-  const cek=r=>{if(r&&(r.status||'').includes('Lunas')){stopPay();paid(r)}};
-  payCh=sb.channel('pay-'+o.order_id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:'order_id=eq.'+o.order_id},p=>cek(p.new)).subscribe();
-  payPoll=setInterval(async()=>{const {data}=await sb.from('orders').select('*').eq('order_id',o.order_id).maybeSingle();cek(data)},3000);
+  payTimer=setInterval(()=>{const s=Math.max(0,Math.floor((exp-Date.now())/1000)),el=$('cd');if(el)el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(!s){stopPay();$('payBody').innerHTML=`<div class="text-center py-6"><p class="text-sm text-slate-300 mb-4">Kode QRIS kedaluwarsa.</p><button onclick='openPay(${JSON.stringify(o)},"qris")' class="${btnP}">Buat kode baru</button></div>`}},1000);
+  watchPaid(o);
+}
+async function paySaldo(o){
+  const msg=m=>{const e=$('sMsg');if(e)e.textContent=m};
+  const {data:a}=await sb.from('atm_accounts').select('*').eq('username',me.username).maybeSingle();
+  if(!a)return msg('Rekening ATM tidak ditemukan.');
+  if($('pinS').value!==a.pin)return msg('PIN salah.');
+  if(a.saldo<o.total)return msg('Saldo tidak cukup. Top up dulu di ATM Digital.');
+  const {data:c}=await sb.from('orders').update({status:'Sudah Lunas (Saldo ATM)',metode_bayar:'Saldo ATM Digital',disetujui_oleh:'ATM @'+me.username}).eq('order_id',o.order_id).eq('status','Pending Pembayaran').select();
+  if(!c||!c.length)return msg('Pesanan sudah dibayar atau dibatalkan.');
+  const {data:r}=await sb.from('atm_accounts').update({saldo:a.saldo-o.total}).eq('username',me.username).eq('saldo',a.saldo).select();
+  if(!r||!r.length){await sb.from('orders').update({status:'Pending Pembayaran',metode_bayar:'',disetujui_oleh:null}).eq('order_id',o.order_id);return msg('Saldo berubah saat diproses. Coba lagi.')}
+  await sb.from('atm_transactions').insert([{username:me.username,tipe:'keluar',judul:'Bayar belanja Toko Jief',sub:'Pesanan #'+o.order_id,nominal:o.total,saldo_akhir:r[0].saldo}]);
+  paid(c[0]);
+}
+async function konfirmasiManual(o,metode){
+  const {data,error}=await sb.from('orders').update({metode_bayar:metode,status:'Menunggu Kasir/Juragan ('+metode.replace(' - ',' ')+')'}).eq('order_id',o.order_id).eq('status','Pending Pembayaran').select();
+  if(error)return toast(error.message,false);
+  if(!data||!data.length)return toast('Pesanan ini sudah diproses',false);
+  $('payBody').innerHTML=`<div class="text-center py-6"><i class="fa-solid fa-hourglass-half text-3xl text-amber-400 mb-3"></i><p class="font-semibold">Menunggu verifikasi kasir</p><p class="text-xs text-slate-400 mt-1">Layar ini berubah otomatis begitu pembayaran dikonfirmasi.</p><button onclick="closeModal()" class="${btnP} mt-5 !bg-none !bg-slate-800">Tutup</button></div>`;
+  watchPaid(o);
 }
 function paid(o){
   modal(`<div class="p-8 text-center"><div class="w-20 h-20 rounded-full bg-green-500/15 border border-green-500/40 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-check text-3xl text-green-400"></i></div>
