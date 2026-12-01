@@ -14,6 +14,7 @@
 boot({title:'Kasir Admin',sub:'Verifikasi pembayaran, kelola produk dan stok',icon:'fa-cash-register',roles:['kasir'],tabs:[
 ['pesanan','Pesanan','fa-receipt',el=>viewPesanan(el,{act:1})],
 ['produk','Produk','fa-box',el=>viewProduk(el,{add:1,edit:1,del:1})],
+['voucher','Voucher','fa-ticket',viewVoucher],
 ['topup','Top up','fa-wallet',viewTopup],
 ['po','Order barang','fa-cart-flatbed',viewOrderBarang],
 ['pasokan','Pasokan','fa-truck',viewPasokan]
