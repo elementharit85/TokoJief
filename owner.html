@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Owner · Toko Jief</title>
+<title>Owner · Warung Amba</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="core.js"></script>
@@ -13,6 +13,7 @@
 boot({title:'Owner',sub:'Panel pemilik toko: kendali penuh atas produk, pesanan, akun, voucher, dan pasokan',icon:'fa-crown',roles:['admin'],tabs:[
 ['ringkasan','Ringkasan','fa-chart-pie',viewRingkasan],
 ['produk','Produk','fa-box',el=>viewProduk(el,{add:1,edit:1,del:1})],
+['harga','Harga','fa-tags',viewHarga],
 ['pesanan','Pesanan','fa-receipt',el=>viewPesanan(el,{act:1,del:1})],
 ['pasokan','Pasokan','fa-truck',viewPasokan],
 ['atm','ATM','fa-credit-card',viewAtmOwner],
