@@ -21,7 +21,7 @@ const C={
   bad:'px-3 py-1.5 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 text-xs font-semibold transition',
   card:'bg-slate-900/90 border border-slate-800 rounded-2xl'
 };
-const S={Kt:[],Sp:[],OB:[],pk:'',K:[],mg:20,per:'minggu',me:null,P:[],O:[],D:[],U:[],T:[],A:[],X:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
+const S={Vs:[],Kt:[],Sp:[],OB:[],pk:'',K:[],mg:20,per:'minggu',me:null,P:[],O:[],D:[],U:[],T:[],A:[],X:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
 const ROLE={admin:'Owner',kasir:'Kasir Admin',karyawan:'Karyawan',user:'Karyawan',customer:'Pelanggan',supplier:'Pemasok'};
 const stat=s=>s.includes('Lunas')?'bg-green-500/15 text-green-400':s.includes('Ditolak')?'bg-red-500/15 text-red-300':'bg-amber-500/15 text-amber-400';
 const pill=(t,c)=>`<span class="inline-block px-2 py-1 rounded-md text-[11px] font-semibold ${c}">${esc(t)}</span>`;
@@ -68,6 +68,8 @@ async function saveRow(run,data){
   return{error:{message:'Gagal menyimpan'},dropped};
 }
 const warnDrop=x=>x.length&&toast('Kolom '+x.join(', ')+' belum ada di database. Jalankan setup_semua.sql.',false);
+const diskonAktif=p=>+p.diskon>0&&(!p.diskon_sampai||new Date(p.diskon_sampai)>new Date());
+const hEf=p=>diskonAktif(p)?Math.max(0,Math.round(Number(p.harga)*(1-p.diskon/100)/100)*100):Number(p.harga);
 const hargaJual=(beli,mg)=>Math.ceil(Number(beli)*(1+Number(mg)/100)/100)*100;   // dibulatkan ke atas Rp 100
 const canPrice=()=>['admin','kasir'].includes(S.me.role);
 
@@ -129,7 +131,7 @@ async function loadAll(){
   {let q=sb.from('order_barang').select('*').order('created_at',{ascending:false});if(S.me.role==='supplier')q=q.eq('supplier_user',S.me.username);S.OB=(await q).data||[]}
   [S.O,S.D,S.U,S.K]=await Promise.all([g('orders','created_at'),g('supplier_deliveries','created_at'),adm?g('profiles'):Promise.resolve([]),adm?g('kerugian','created_at'):Promise.resolve([])]);
   if(adm||S.me.role==='kasir')[S.T,S.A,S.X]=await Promise.all([g('atm_topups','created_at'),sb.from('atm_accounts').select('username,nama,no_rekening,saldo').then(r=>r.data||[]),sb.from('atm_transactions').select('*').order('created_at',{ascending:false}).limit(20).then(r=>r.data||[])]);
-  const {data:v}=await sb.from('vouchers').select('*').eq('is_active',true).limit(1);S.V=v&&v[0]||null;
+  S.Vs=(await sb.from('vouchers').select('*')).data||[];
   const pg=(await sb.from('pengaturan').select('*')).data||[],m=pg.find(x=>x.key==='margin_default');S.mg=m&&isFinite(+m.value)?+m.value:20;
 }
 let _t;
@@ -197,9 +199,19 @@ function paintProduk(){
   const o=S.po,cp=canPrice(),l=S.P.filter(p=>p.nama.toLowerCase().includes(S.pq.toLowerCase())&&(!S.pk||p.kategori===S.pk));
   const heads=cp?['Produk','Harga beli','Margin','Harga jual','Stok','Status','']:['Produk','Harga jual','Stok','Status',''];
   $('pt').innerHTML=tbl(heads,l.map(p=>{const m=p.stok_min??0,st=p.stok<=0?pill('Habis','bg-red-500/15 text-red-300'):p.stok<=m?pill('Menipis','bg-amber-500/15 text-amber-400'):pill('Aman','bg-green-500/15 text-green-400');
-    const act=`<div class="flex gap-1.5 flex-wrap"><button onclick="addStok(${p.id})" class="${C.ok}">+ Stok</button>${o.edit||o.stock?`<button onclick="formProduk(${p.id})" class="${C.btn2}">Edit</button>`:''}${o.del?`<button onclick="delProduk(${p.id})" class="${C.bad}"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>`:''}</div>`;
-    const nm=`${thumb(p)} <strong>${esc(p.nama)}</strong>${gr(p)}<div class="text-[11px] text-slate-500 mt-0.5 ${p.gambar?'ml-10':'ml-10'}">${esc(p.kategori||'Tanpa kategori')}</div>`,hj=`<span class="font-mono">${rp(p.harga)}</span>`,sk=`<strong class="font-mono">${p.stok}</strong>`;
+    const act=`<div class="flex gap-1.5 flex-wrap"><button onclick="addStok(${p.id})" class="${C.ok}">+ Stok</button><button onclick="formDiskon(${p.id})" class="${C.btn2}"><i class="fa-solid fa-percent mr-1"></i>Diskon</button>${o.edit||o.stock?`<button onclick="formProduk(${p.id})" class="${C.btn2}">Edit</button>`:''}${o.del?`<button onclick="delProduk(${p.id})" class="${C.bad}"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>`:''}</div>`;
+    const nm=`${thumb(p)} <strong>${esc(p.nama)}</strong>${gr(p)}<div class="text-[11px] text-slate-500 mt-0.5 ${p.gambar?'ml-10':'ml-10'}">${esc(p.kategori||'Tanpa kategori')}</div>`,hj=diskonAktif(p)?`<span class="font-mono font-bold text-red-400">${rp(hEf(p))}</span> <s class="text-[11px] text-slate-500 font-mono">${rp(p.harga)}</s> <span class="text-[11px] px-1.5 py-0.5 rounded bg-red-600 text-white font-bold">-${Math.round(p.diskon)}%</span>${p.diskon_sampai?`<div class="text-[11px] text-slate-500">s/d ${new Date(p.diskon_sampai).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}</div>`:''}`:`<span class="font-mono">${rp(p.harga)}</span>`,sk=`<strong class="font-mono">${p.stok}</strong>`;
     return cp?[nm,`<span class="font-mono">${rp(p.harga_beli||0)}</span>`,`${p.margin??S.mg}%${p.harga_auto===false?' <span class="text-[11px] text-amber-400">manual</span>':''}`,hj,sk,st,act]:[nm,hj,sk,st,act]}),'Produk tidak ditemukan.');
+}
+function formDiskon(id){
+  const p=S.P.find(x=>x.id===id);
+  formModal('Diskon · '+p.nama,[{k:'d',l:'Diskon (%) · isi 0 untuk menghapus diskon',type:'number',min:0,v:p.diskon||0},{k:'s',l:'Berlaku sampai (opsional)',type:'date',req:false,v:p.diskon_sampai?String(p.diskon_sampai).slice(0,10):''}],async v=>{
+    const d=+v.d;if(!(d>=0&&d<=90))return 'Diskon 0 sampai 90 persen.';
+    const row={diskon:d,diskon_sampai:d>0&&v.s?new Date(v.s+'T23:59:59').toISOString():null};
+    const r=await saveRow(x=>sb.from('products').update(x).eq('id',id),row);if(r.error)return r.error.message;warnDrop(r.dropped);
+    const eff=hEf({...p,...row});
+    if(d>0&&+p.harga_beli>0&&eff<+p.harga_beli)toast('Diskon aktif, tetapi harga '+rp(eff)+' di bawah harga beli '+rp(p.harga_beli)+' (rugi)',false);else toast(d>0?'Diskon '+d+'% aktif: '+rp(eff):'Diskon dihapus');
+    await loadAll();go(S.tab)},'Simpan diskon','Harga normal '+rp(p.harga)+'. Diskon tampil di toko dengan harga coret.');
 }
 function kelolaKategori(){
   modal(mhead('Kategori produk','Kasir dan Owner bisa menambah kategori baru')+`<div class="px-5 pb-5"><form onsubmit="addKategori(event)" class="flex gap-2 mb-3"><input id="katBaru" class="${C.inp}" placeholder="Nama kategori baru" required><button class="${C.btn} whitespace-nowrap">Tambah</button></form>
@@ -246,8 +258,13 @@ function viewPesanan(el,o){
     o.act&&pend?`<div class="flex gap-1.5"><button onclick="accOrder('${x.order_id}')" class="${C.ok}">Acc lunas</button><button onclick="tolakOrder('${x.order_id}')" class="${C.bad}">Tolak</button></div>`:(x.disetujui_oleh?`<span class="text-[11px] text-slate-500">${esc(x.disetujui_oleh)}</span>`:'')]}),'Tidak ada pesanan di kategori ini.');
 }
 async function accOrder(id){const {error}=await sb.from('orders').update({status:'Sudah Lunas (Diverifikasi Kasir/Juragan)',disetujui_oleh:ROLE[S.me.role]+' @'+S.me.username}).eq('order_id',id);if(error)return toast(error.message,false);toast('Pesanan #'+id+' lunas');await loadAll();go(S.tab)}
+async function kembalikanVoucher(k){
+  const v=S.Vs.find(x=>x.kode===k);if(!v||!((v.terpakai||0)>0))return;const habis=v.kuota!=null&&v.terpakai>=v.kuota;
+  await sb.from('vouchers').update({terpakai:v.terpakai-1,...(habis?{is_active:true}:{})}).eq('kode',k).eq('terpakai',v.terpakai);
+}
 function tolakOrder(id){formModal('Tolak pesanan',[{k:'r',l:'Alasan penolakan',v:'Pembayaran tunai tidak jadi'}],async v=>{
   const o=S.O.find(x=>x.order_id===id);for(const it of o.items){const p=S.P.find(b=>b.id===it.id);if(p)await sb.from('products').update({stok:p.stok+it.qty}).eq('id',it.id)}
+  if(o.voucher_kode)await kembalikanVoucher(o.voucher_kode);
   const {error}=await sb.from('orders').update({status:'Ditolak ('+v.r+')',disetujui_oleh:ROLE[S.me.role]+' @'+S.me.username}).eq('order_id',id);if(error)return error.message;toast('Pesanan ditolak, stok dikembalikan');await loadAll();go(S.tab)},'Tolak pesanan','Stok barang akan dikembalikan otomatis.')}
 async function bersihLunas(){if(!confirm('Hapus semua pesanan lunas dari database?'))return;const {error}=await sb.from('orders').delete().ilike('status','%Lunas%');if(error)return toast(error.message,false);toast('Dibersihkan');await loadAll();go(S.tab)}
 
@@ -290,12 +307,27 @@ function formAkun(un){
 async function setStatus(u,s){await sb.from('profiles').update({status:s}).eq('username',u);await loadAll();go(S.tab)}
 function delAkun(u){if(!confirm('Hapus akun @'+u+'?'))return;doDel('profiles',u,'username')}
 
-/* ---------- VOUCHER (owner) ---------- */
+/* ---------- VOUCHER (owner & kasir): kuota pemakaian, hangus otomatis ---------- */
+const vStatus=v=>v.kuota!=null&&(v.terpakai||0)>=v.kuota?['Hangus','bg-red-500/15 text-red-300']:v.is_active===false?['Nonaktif','bg-slate-800 text-slate-400']:['Aktif','bg-green-500/15 text-green-400'];
 function viewVoucher(el){
-  el.innerHTML=`<div class="${C.card} p-5 max-w-md"><h2 class="font-bold mb-1">Voucher aktif</h2><p class="text-xs text-slate-400 mb-4">Pelanggan memasukkan kode ini di keranjang untuk potongan harga.</p>
-  <form onsubmit="saveVoc(event)" class="space-y-3"><input id="vk" class="${C.inp} font-mono uppercase" value="${esc(S.V?S.V.kode:'')}" placeholder="Kode voucher" required><input id="vd" type="number" min="1" max="100" class="${C.inp}" value="${S.V?S.V.diskon:''}" placeholder="Diskon (%)" required><button class="${C.btn} w-full">Simpan voucher</button></form></div>`;
+  el.innerHTML=`<div class="flex justify-between items-center mb-4 gap-3"><p class="text-sm text-slate-400">Voucher hangus otomatis saat kuota pemakaian habis. Satu pelanggan hanya bisa memakai satu kali.</p><button onclick="formVoucher()" class="${C.btn} whitespace-nowrap"><i class="fa-solid fa-ticket mr-1.5"></i>Voucher baru</button></div>`+
+  tbl(['Kode','Diskon','Pemakaian','Status',''],S.Vs.map(v=>{const st=vStatus(v),u=v.terpakai||0,pct=v.kuota?Math.min(100,Math.round(u/v.kuota*100)):0;
+    return [`<span class="font-mono font-bold">${esc(v.kode)}</span>`,`<strong>${v.diskon}%</strong>`,
+      v.kuota!=null?`<span class="font-mono">${u} / ${v.kuota}</span> <span class="text-[11px] text-slate-500">sisa ${Math.max(0,v.kuota-u)}</span><div class="h-1.5 rounded-full bg-slate-800 mt-1.5 overflow-hidden w-32 max-w-full"><div class="h-full bg-gradient-to-r from-red-600 to-rose-500" style="width:${pct}%"></div></div>`:`<span class="font-mono">${u}</span> <span class="text-[11px] text-slate-500">tanpa batas</span>`,
+      pill(st[0],st[1]),`<div class="flex gap-1.5 flex-wrap">${st[0]!=='Hangus'?`<button onclick="toggleVoucher('${esc(v.kode)}',${v.is_active===false})" class="${C.btn2}">${v.is_active===false?'Aktifkan':'Nonaktifkan'}</button>`:''}<button onclick="formVoucher('${esc(v.kode)}')" class="${C.btn2}">Edit</button><button onclick="hapusVoucher('${esc(v.kode)}')" class="${C.bad}">Hapus</button></div>`]}),'Belum ada voucher. Buat voucher pertama.');
 }
-async function saveVoc(e){e.preventDefault();const k=$('vk').value.trim().toUpperCase(),d=+$('vd').value;await sb.from('vouchers').update({is_active:false}).neq('kode',k);const {error}=await sb.from('vouchers').upsert({kode:k,diskon:d,is_active:true});if(error)return toast(error.message,false);toast('Voucher '+k+' aktif ('+d+'%)');await loadAll();go(S.tab)}
+function formVoucher(kode){
+  const v=kode?S.Vs.find(x=>x.kode===kode):{};
+  formModal(kode?'Edit voucher '+kode:'Voucher baru',[...(kode?[]:[{k:'kode',l:'Kode voucher',p:'mis. HEMAT10'}]),{k:'diskon',l:'Diskon (%)',type:'number',min:1,v:v.diskon??10},{k:'kuota',l:'Kuota pemakaian (jumlah orang). Kosongkan = tanpa batas',type:'number',min:1,req:false,v:v.kuota??3}],async x=>{
+    const d=+x.diskon;if(!(d>=1&&d<=100))return 'Diskon 1 sampai 100 persen.';const kq=x.kuota?+x.kuota:null;
+    if(kode){const habis=v.kuota!=null&&(v.terpakai||0)>=v.kuota,ok=kq==null||kq>(v.terpakai||0);
+      const r=await saveRow(y=>sb.from('vouchers').update(y).eq('kode',kode),{diskon:d,kuota:kq,...(habis&&ok?{is_active:true}:{})});if(r.error)return r.error.message;warnDrop(r.dropped)}
+    else{const k=x.kode.toUpperCase().replace(/\s+/g,'');if(!k)return 'Isi kode voucher.';if(S.Vs.some(y=>y.kode===k))return 'Kode sudah ada.';
+      const r=await saveRow(y=>sb.from('vouchers').insert([y]),{kode:k,diskon:d,kuota:kq,terpakai:0,is_active:true});if(r.error)return r.error.message;warnDrop(r.dropped)}
+    toast('Voucher tersimpan');await loadAll();go(S.tab)},'Simpan voucher');
+}
+async function toggleVoucher(k,on){await sb.from('vouchers').update({is_active:on}).eq('kode',k);toast(on?'Voucher diaktifkan':'Voucher dinonaktifkan');await loadAll();go(S.tab)}
+function hapusVoucher(k){if(!confirm('Hapus voucher '+k+'?'))return;doDel('vouchers',k,'kode')}
 
 /* ---------- ATM: saldo, top up, transfer ---------- */
 async function kreditSaldo(u,n,judul,sub){
