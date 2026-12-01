@@ -21,7 +21,7 @@ const C={
   bad:'px-3 py-1.5 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 text-xs font-semibold transition',
   card:'bg-slate-900/90 border border-slate-800 rounded-2xl'
 };
-const S={Vs:[],Kt:[],Sp:[],OB:[],pk:'',K:[],mg:20,per:'minggu',me:null,P:[],O:[],D:[],U:[],T:[],A:[],X:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
+const S={promo:{banner:'',on:true},Vs:[],Kt:[],Sp:[],OB:[],pk:'',K:[],mg:20,per:'minggu',me:null,P:[],O:[],D:[],U:[],T:[],A:[],X:[],V:null,cfg:null,tab:null,pq:'',of:'all'};
 const ROLE={admin:'Owner',kasir:'Kasir Admin',karyawan:'Karyawan',user:'Karyawan',customer:'Pelanggan',supplier:'Pemasok'};
 const stat=s=>s.includes('Lunas')?'bg-green-500/15 text-green-400':s.includes('Ditolak')?'bg-red-500/15 text-red-300':'bg-amber-500/15 text-amber-400';
 const pill=(t,c)=>`<span class="inline-block px-2 py-1 rounded-md text-[11px] font-semibold ${c}">${esc(t)}</span>`;
@@ -133,6 +133,7 @@ async function loadAll(){
   if(adm||S.me.role==='kasir')[S.T,S.A,S.X]=await Promise.all([g('atm_topups','created_at'),sb.from('atm_accounts').select('username,nama,no_rekening,saldo').then(r=>r.data||[]),sb.from('atm_transactions').select('*').order('created_at',{ascending:false}).limit(20).then(r=>r.data||[])]);
   S.Vs=(await sb.from('vouchers').select('*')).data||[];
   const pg=(await sb.from('pengaturan').select('*')).data||[],m=pg.find(x=>x.key==='margin_default');S.mg=m&&isFinite(+m.value)?+m.value:20;
+  S.promo={banner:(pg.find(x=>x.key==='promo_banner')||{}).value||'',on:(pg.find(x=>x.key==='promo_popup')||{}).value!=='0'};
 }
 let _t;
 function live(){
@@ -433,3 +434,33 @@ function formOrderBarang(){
     if(r.error)return r.error.message+' (jalankan setup_semua.sql)';toast('Order terkirim ke pemasok');await loadAll();go(S.tab)},'Kirim order');
 }
 async function batalPO(id){if(!confirm('Batalkan order ini?'))return;await sb.from('order_barang').delete().eq('id',id).eq('status','Dipesan');toast('Order dibatalkan');await loadAll();go(S.tab)}
+
+/* ---------- PROMO POPUP: ganti banner kapan saja (owner, kasir, karyawan) ---------- */
+function imgToData(f,max=1200,q=.85){
+  return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);
+    im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+      const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL('image/jpeg',q))};
+    im.onerror=()=>no(new Error('Gambar tidak bisa dibaca'));im.src=u});
+}
+function viewPromo(el){
+  const b=S.promo.banner,aktif=S.Vs.filter(v=>v.is_active!==false&&(v.kuota==null||(v.terpakai||0)<v.kuota)).sort((a,b)=>b.diskon-a.diskon);
+  el.innerHTML=`<div class="grid lg:grid-cols-2 gap-4">
+   <div class="${C.card} p-4"><h2 class="font-bold mb-3">Gambar popup promo</h2>
+    <div class="rounded-xl overflow-hidden bg-slate-950"><img src="${esc(b||'promo.jpg')}" alt="Banner promo saat ini" class="w-full block" onerror="this.alt='Gambar bawaan promo.jpg belum diunggah ke GitHub'"></div>
+    <div class="flex gap-2 mt-3"><label class="${C.btn} flex-1 text-center cursor-pointer"><i class="fa-solid fa-upload mr-1.5"></i>Ganti gambar<input type="file" accept="image/*" class="hidden" onchange="gantiBanner(this)"></label>${b?`<button onclick="resetBanner()" class="${C.btn2} !px-4">Pakai bawaan</button>`:''}</div>
+    <p class="text-[11px] text-slate-500 mt-2">${b?'Memakai gambar yang diunggah.':'Memakai gambar bawaan (promo.jpg).'} Pakai gambar lebar (sekitar 16:9). Perubahan langsung terlihat oleh pelanggan.</p></div>
+   <div class="${C.card} p-4"><h2 class="font-bold">Popup di toko</h2>
+    <label class="flex items-center justify-between gap-3 p-3 mt-3 rounded-xl bg-slate-950 cursor-pointer"><span class="text-sm">Tampilkan popup promo ke pelanggan<span class="block text-[11px] text-slate-500">Maksimal 2 kali sehari per perangkat, jeda 30 menit.</span></span><input type="checkbox" ${S.promo.on?'checked':''} onchange="setPromoOn(this.checked)" class="w-5 h-5 accent-red-600"></label>
+    <h3 class="font-semibold text-sm mt-4 mb-2">Voucher yang akan ditampilkan</h3>
+    ${aktif.length?aktif.slice(0,3).map((v,i)=>`<div class="flex justify-between items-center text-sm p-2.5 rounded-xl ${i===0?'bg-red-500/10 border border-red-500/30':'bg-slate-950'}"><span><span class="font-mono font-bold">${esc(v.kode)}</span> <span class="text-xs text-slate-400">${v.diskon}%${v.kuota!=null?' · sisa '+(v.kuota-(v.terpakai||0)):''}</span></span>${i===0?pill('Dipopup','bg-red-500/15 text-red-300'):''}</div>`).join('<div class="h-1.5"></div>'):`<p class="text-sm text-amber-400">Belum ada voucher aktif yang masih punya kuota, jadi popup tidak muncul.</p>`}
+    <p class="text-[11px] text-slate-500 mt-3">Yang dipopup adalah voucher aktif dengan diskon terbesar. Kelola voucher di tab Voucher.</p></div></div>`;
+}
+async function simpanPengaturan(key,value){const {error}=value===null?await sb.from('pengaturan').delete().eq('key',key):await sb.from('pengaturan').upsert({key,value});if(error){toast(error.message+' (jalankan setup_semua.sql)',false);return false}await loadAll();go(S.tab);return true}
+async function gantiBanner(inp){
+  const f=inp.files[0];if(!f)return;
+  if(!f.type.startsWith('image/'))return toast('File harus berupa gambar',false);
+  if(f.size>10*1024*1024)return toast('Ukuran gambar maksimal 10 MB',false);
+  try{const d=await imgToData(f,1200,.85);if(await simpanPengaturan('promo_banner',d))toast('Gambar promo diganti')}catch(e){toast(e.message,false)}
+}
+async function resetBanner(){if(await simpanPengaturan('promo_banner',null))toast('Kembali ke gambar bawaan')}
+async function setPromoOn(on){if(await simpanPengaturan('promo_popup',on?'1':'0'))toast(on?'Popup promo diaktifkan':'Popup promo dimatikan')}
