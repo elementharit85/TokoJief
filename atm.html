@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jief Pay · ATM Digital</title>
+<title>Amba Pay · ATM Digital</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
@@ -26,8 +26,8 @@
 <section id="vLogin" class="flex-1 flex flex-col justify-center p-6">
   <div class="text-center mb-7">
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/25"><i class="fa-solid fa-credit-card text-2xl text-white"></i></div>
-    <h1 class="text-2xl font-extrabold tracking-tight">Jief Pay</h1>
-    <p class="text-sm text-slate-400 mt-1">ATM Digital untuk pelanggan Toko Jief</p>
+    <h1 class="text-2xl font-extrabold tracking-tight">Amba Pay</h1>
+    <p class="text-sm text-slate-400 mt-1">ATM Digital untuk pelanggan Warung Amba</p>
   </div>
   <form onsubmit="login(event)" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 space-y-3">
     <input id="lUser" class="w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20" placeholder="Username" required autocomplete="username">
@@ -58,7 +58,8 @@ const sb=supabase.createClient("https://vqpnpjvqvpkgtzxtpiai.supabase.co","sb_pu
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let acc=null,txs=[],tab='home',stream=null,raf=null,ch=null,busy=false;
+let acc=null,txs=[],tab='home',stream=null,raf=null,ch=null,busy=false,camList=[],camIdx=0,camTry=0,camGen=0;
+const itemTxt=i=>esc(i.nama)+(+i.berat>0?' '+i.berat+' g':'')+' ×'+i.qty;
 const inp='w-full px-3.5 py-3 bg-slate-950/90 border border-slate-700/80 rounded-xl text-sm placeholder-slate-600 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20';
 const pinInp=`<input id="pin" type="password" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/\\D/g,'')" class="${inp} text-lg font-mono tracking-[.5em] text-center" placeholder="PIN">`;
 
@@ -102,7 +103,7 @@ const txRow=t=>`<div class="flex items-center gap-3 py-3 border-b border-slate-8
 function vHome(){
   const k=acc.no_kartu.replace(/(\d{4})(\d{4})(\d{4})(\d{4})/,'$1 •••• •••• $4');
   $('content').innerHTML=`<div class="card rounded-3xl p-5 shadow-xl shadow-red-950/40">
-    <div class="flex justify-between items-center"><div class="w-10 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></div><span class="font-extrabold text-sm tracking-wide">JIEF PAY</span></div>
+    <div class="flex justify-between items-center"><div class="w-10 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></div><span class="font-extrabold text-sm tracking-wide">AMBA PAY</span></div>
     <div class="mt-6 text-xs text-red-100/80">Saldo aktif</div><div class="text-3xl font-extrabold font-mono tracking-tight">${rp(acc.saldo)}</div>
     <div class="flex justify-between items-end mt-6 text-xs"><div><div class="text-red-100/70">Pemilik</div><div class="font-bold uppercase">${esc(acc.nama)}</div></div><div class="text-right"><div class="text-red-100/70">Kartu · Rek ${esc(acc.no_rekening)}</div><div class="font-mono font-bold">${k}</div></div></div></div>
   <div class="grid grid-cols-3 gap-3 mt-4">
@@ -119,26 +120,43 @@ function vScan(){
   $('content').innerHTML=`<h2 class="font-bold text-lg">Scan QRIS</h2><p class="text-xs text-slate-400 mb-3">Arahkan kamera ke kode QRIS di halaman pembayaran toko.</p>
   <div class="relative aspect-square rounded-3xl overflow-hidden bg-black border border-slate-800"><video id="cam" class="w-full h-full object-cover" playsinline muted autoplay></video><canvas id="cv" class="hidden"></canvas>
    <div class="absolute inset-8 border-2 border-red-400/70 rounded-2xl pointer-events-none"><div class="scanline absolute left-0 right-0 h-0.5 bg-red-400 shadow-[0_0_12px_#f87171]"></div></div>
-   <div id="camMsg" class="absolute inset-x-0 bottom-3 text-center text-xs text-slate-300"></div></div>
+   <div id="camMsg" class="absolute inset-x-0 bottom-3 px-3 text-center text-xs text-slate-200 drop-shadow"></div>
+   <button onclick="camTry=0;switchCam()" class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/50 text-white" aria-label="Ganti kamera"><i class="fa-solid fa-camera-rotate"></i></button></div>
   <label class="mt-4 flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-900 border border-slate-700 hover:border-red-500 text-sm font-semibold cursor-pointer"><i class="fa-solid fa-image text-red-400"></i>Foto atau pilih gambar QR<input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanFile(this)"></label>
   <div class="mt-4"><label class="text-xs text-slate-400">Kamera tidak tersedia? Tempel kode QRIS</label><div class="flex gap-2 mt-1.5"><input id="manual" class="${inp} font-mono" placeholder="WPAY1|ORD-…"><button onclick="handleCode($('manual').value.trim())" class="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Cek</button></div></div>`;
-  startCam();
+  camTry=0;startCam();
 }
-async function startCam(){
-  const msg=m=>{const e=$('camMsg');if(e)e.textContent=m};
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}
-  catch(e){return msg(e.name==='NotAllowedError'?'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini.':'Kamera tidak bisa dibuka ('+e.name+'). Pakai tombol foto di bawah.')}
-  const v=$('cam');v.srcObject=stream;try{await v.play()}catch(e){}
+async function startCam(id){
+  stopCam();const gen=++camGen,msg=m=>{const e=$('camMsg');if(e)e.textContent=m};
+  const tries=id?[{video:{deviceId:{exact:id},width:{ideal:1280},height:{ideal:720}}}]:[{video:{facingMode:{exact:'environment'},width:{ideal:1280},height:{ideal:720}}},{video:{facingMode:'environment'}},{video:true}];
+  let err=null,s=null;
+  for(const c of tries){try{s=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e;if(e.name==='NotAllowedError'||e.name==='SecurityError')break}}
+  if(gen!==camGen){if(s)s.getTracks().forEach(t=>t.stop());return}
+  if(!s)return msg(err&&err.name==='NotAllowedError'?'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini di pengaturan browser.':'Kamera tidak bisa dibuka ('+(err?err.name:'?')+'). Pakai tombol foto di bawah.');
+  stream=s;const v=$('cam');if(!v){stopCam();return}
+  v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.muted=true;v.srcObject=s;
+  try{await v.play()}catch(e){}
+  if(!camList.length)await listCams();
   msg('Dekatkan dan tahan kamera sampai QR terbaca');
+  // layar hitam di sebagian HP Android (lensa salah): otomatis coba kamera lain
+  setTimeout(()=>{if(gen===camGen&&stream&&isDark(v)&&camList.length>1&&camTry<camList.length){camTry++;msg('Gambar hitam, mencoba kamera lain…');switchCam()}},1800);
   const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let last=0;
   const loop=async ts=>{
-    if(!stream)return;
+    if(gen!==camGen||!stream)return;
     if(ts-last>120&&v.readyState>=2&&v.videoWidth&&!busy){last=ts;
       try{const code=await decodeSource(v,v.videoWidth,v.videoHeight,c,x);
-        if(code){if(code.startsWith('WPAY1|')){busy=true;return handleCode(code)}msg('QR terbaca, tetapi bukan QRIS Toko Jief')}}catch(e){}}
-    raf=requestAnimationFrame(loop)};
+        if(code){if(code.startsWith('WPAY1|')){busy=true;return handleCode(code)}msg('QR terbaca, tetapi bukan QRIS Warung Amba')}}catch(e){}}
+    if(gen===camGen)raf=requestAnimationFrame(loop)};
   raf=requestAnimationFrame(loop);
 }
+async function listCams(){
+  try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),back=d.filter(x=>!/front|depan|user|selfie/i.test(x.label)),main=back.filter(x=>!/wide|ultra|tele|macro|depth|lebar/i.test(x.label));
+    camList=[...main,...back.filter(x=>!main.includes(x))].map(x=>x.deviceId).filter(Boolean);
+    const cur=stream&&stream.getVideoTracks()[0].getSettings().deviceId;camIdx=Math.max(0,camList.indexOf(cur))}catch(e){}
+}
+function switchCam(){if(camList.length<2)return toast('Hanya ada satu kamera di perangkat ini',false);camIdx=(camIdx+1)%camList.length;startCam(camList[camIdx])}
+function isDark(v){try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(v,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return s/(d.length/4*3)<6}catch(e){return false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='scan'&&!busy&&$('cam'))startCam(camList[camIdx])});
 /* baca QR: BarcodeDetector bawaan Chrome bila ada, jsQR sebagai cadangan */
 async function decodeSource(src,w,h,c,x){
   if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(src);if(r.length)return r[0].rawValue}catch(e){}}
@@ -152,19 +170,19 @@ function scanFile(inp){
     if(!code)return toast('QR tidak terbaca. Coba foto lebih dekat dan tidak buram.',false);handleCode(code)};
   im.onerror=()=>toast('Gambar tidak bisa dibaca',false);im.src=u;
 }
-function stopCam(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function stopCam(){camGen++;cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$('cam');if(v)v.srcObject=null}
 
 async function handleCode(code){
   busy=true;stopCam();
   const p=code.split('|');
-  if(p[0]!=='WPAY1'||p.length<4){busy=false;go('scan');return toast('Kode bukan QRIS Toko Jief',false)}
+  if(p[0]!=='WPAY1'||p.length<4){busy=false;go('scan');return toast('Kode bukan QRIS Warung Amba',false)}
   const [,oid,total,exp]=p;
   if(Date.now()>Number(exp)){busy=false;go('scan');return toast('Kode QRIS sudah kedaluwarsa. Minta kode baru di toko.',false)}
   const {data:o}=await sb.from('orders').select('*').eq('order_id',oid).maybeSingle();
   if(!o||Number(o.total)!==Number(total)){busy=false;go('scan');return toast('Pesanan tidak ditemukan atau nominal tidak cocok',false)}
   if(o.status!=='Pending Pembayaran'){busy=false;go('scan');return toast('Pesanan ini sudah dibayar atau dibatalkan',false)}
   const kurang=acc.saldo<o.total;
-  sheet(`<div class="text-center"><div class="text-xs text-slate-400">Bayar ke Toko Jief</div><div class="text-3xl font-extrabold font-mono mt-1">${rp(o.total)}</div><div class="text-xs text-slate-500 mt-1">Pesanan #${esc(oid)} · ${(o.items||[]).map(i=>esc(i.nama)+' ×'+i.qty).join(', ')}</div></div>
+  sheet(`<div class="text-center"><div class="text-xs text-slate-400">Bayar ke Warung Amba</div><div class="text-3xl font-extrabold font-mono mt-1">${rp(o.total)}</div><div class="text-xs text-slate-500 mt-1">Pesanan #${esc(oid)} · ${(o.items||[]).map(itemTxt).join(', ')}</div></div>
    <div class="flex justify-between text-sm mt-4 p-3 rounded-xl bg-slate-950"><span class="text-slate-400">Saldo kamu</span><span class="font-mono ${kurang?'text-rose-400':''}">${rp(acc.saldo)}</span></div>
    ${kurang?`<p class="text-sm text-rose-300 mt-3">Saldo tidak cukup. Kurangi isi keranjang atau pilih pembayaran tunai di toko.</p><button onclick="closeSheet();go('scan')" class="w-full mt-4 py-3 rounded-xl bg-slate-800 font-semibold">Tutup</button>`
    :`<div class="mt-4">${pinInp}<div id="pMsg" class="text-xs text-rose-400 min-h-[1rem] mt-1 text-center"></div></div><div class="grid grid-cols-2 gap-2 mt-2"><button onclick="closeSheet();go('scan')" class="py-3 rounded-xl bg-slate-800 font-semibold">Batal</button><button id="payBtn" onclick='payQris(${JSON.stringify({id:oid,total:o.total})})' class="py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Bayar</button></div>`}`);
@@ -183,7 +201,7 @@ async function payQris(o){
     const {data:f}=await sb.from('atm_accounts').select('*').eq('username',acc.username).maybeSingle();if(f)acc=f;
     closeSheet();return toast('Saldo berubah saat memproses. Coba scan lagi.',false)}
   acc=a[0];
-  await sb.from('atm_transactions').insert([{username:acc.username,tipe:'keluar',judul:'Bayar QRIS Toko Jief',sub:'Pesanan #'+o.id,nominal:o.total,saldo_akhir:acc.saldo}]);
+  await sb.from('atm_transactions').insert([{username:acc.username,tipe:'keluar',judul:'Bayar QRIS Warung Amba',sub:'Pesanan #'+o.id,nominal:o.total,saldo_akhir:acc.saldo}]);
   sheet(`<div class="text-center py-4"><div class="w-20 h-20 rounded-full bg-green-500/15 border border-green-500/40 mx-auto flex items-center justify-center mb-4"><i class="fa-solid fa-check text-3xl text-green-400"></i></div><h2 class="text-xl font-bold">Pembayaran berhasil</h2><div class="text-2xl font-extrabold font-mono mt-2">${rp(o.total)}</div><div class="text-xs text-slate-500 mt-1">Sisa saldo ${rp(acc.saldo)}</div><button onclick="closeSheet();go('home')" class="w-full mt-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Selesai</button></div>`);
 }
 
@@ -192,7 +210,7 @@ const tpCls=s=>s==='Disetujui'?'bg-green-500/15 text-green-400':s==='Ditolak'?'b
 async function vTopup(){
   const {data}=await sb.from('atm_topups').select('*').eq('username',acc.username).order('created_at',{ascending:false}).limit(10);
   if(tab!=='topup')return;
-  $('content').innerHTML=`<h2 class="font-bold text-lg">Top up saldo</h2><p class="text-xs text-slate-400 mb-3">Ajukan nominal, lalu setor tunai ke kasir Toko Jief dengan menyebut kode top up. Saldo masuk otomatis setelah kasir menyetujui.</p>
+  $('content').innerHTML=`<h2 class="font-bold text-lg">Top up saldo</h2><p class="text-xs text-slate-400 mb-3">Ajukan nominal, lalu setor tunai ke kasir Warung Amba dengan menyebut kode top up. Saldo masuk otomatis setelah kasir menyetujui.</p>
   <div class="grid grid-cols-4 gap-2 mb-3">${[10000,25000,50000,100000].map(n=>`<button type="button" onclick="$('tpNom').value=${n}" class="py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-red-500 text-xs font-mono font-bold">${n/1000}rb</button>`).join('')}</div>
   <form onsubmit="ajukanTopup(event)" class="space-y-3"><input id="tpNom" type="number" min="10000" max="1000000" step="1000" class="${inp} font-mono" placeholder="Nominal (Rp 10.000 – 1.000.000)" required><button class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 font-semibold">Ajukan top up</button></form>
   <h3 class="font-bold mt-6 mb-1">Riwayat pengajuan</h3>${(data||[]).map(t=>`<div class="flex items-center justify-between py-3 border-b border-slate-800/70"><div><div class="text-sm font-mono font-bold">TOPUP-${t.id}</div><div class="text-[11px] text-slate-500">${new Date(t.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div><div class="text-right"><div class="text-sm font-mono font-bold">${rp(t.nominal)}</div><span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${tpCls(t.status)}">${esc(t.status)}</span></div></div>`).join('')||'<p class="text-sm text-slate-500 py-6 text-center">Belum ada pengajuan.</p>'}`;
