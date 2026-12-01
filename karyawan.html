@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Karyawan · Warung Amba</title>
+<title>Karyawan</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="theme.js"></script>
@@ -15,6 +15,7 @@ boot({title:'Karyawan',sub:'Cek stok, tambah stok, dan terima barang pasokan',ic
 ['stok','Stok','fa-box',el=>viewProduk(el,{add:1,stock:1})],
 ['po','Order barang','fa-cart-flatbed',viewOrderBarang],
 ['pasokan','Terima barang','fa-truck',viewPasokan],
+['promo','Promo','fa-bullhorn',viewPromo],
 ['pesanan','Antrean','fa-receipt',el=>viewPesanan(el,{})]
 ]});
 </script>
