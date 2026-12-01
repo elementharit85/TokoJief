@@ -82,7 +82,7 @@ const ROLE_L={admin:'Owner',kasir:'Kasir',karyawan:'Karyawan',user:'Karyawan'};
 const diskonAktif=p=>+p.diskon>0&&(!p.diskon_sampai||new Date(p.diskon_sampai)>new Date());
 const hEf=p=>diskonAktif(p)?Math.max(0,Math.round(Number(p.harga)*(1-p.diskon/100)/100)*100):Number(p.harga);
 const itemTxt=i=>esc(i.nama)+(+i.berat>0?' '+i.berat+' g':'')+' ×'+i.qty;
-let kat='all';
+let kat='all',promoCfg={banner:'',on:true};
 let me=JSON.parse(localStorage.getItem('aktif_user')||'null'),prods=[],cart=[],vouchers=[],katList=[],vPasang=null,q='',filt='all',saldo=null,payTimer=null,payPoll=null,payCh=null,afterLogin=null;
 
 /* ---------- util ---------- */
@@ -98,15 +98,17 @@ const head=(t,sub='')=>`<div class="flex items-start justify-between p-5 pb-3"><
 (async function(){
   renderHeader();
   const {data:p}=await sb.from('products').select('*').order('id',{ascending:false});prods=p||[];restoreCart();
-  await Promise.all([loadVouchers(),loadKat()]);
+  await Promise.all([loadVouchers(),loadKat(),loadPromoCfg()]);
   renderChips();renderGrid();
   if(me&&me.role==='customer'){await cekTagihan(true);if(localStorage.getItem('after_login')==='cart'){localStorage.removeItem('after_login');if(cart.length)openCart()}}
   sb.channel('toko-products').on('postgres_changes',{event:'*',schema:'public',table:'products'},async()=>{const {data}=await sb.from('products').select('*').order('id',{ascending:false});prods=data||[];refreshCartPrices();renderChips();renderGrid()}).subscribe();
-  sb.channel('toko-meta').on('postgres_changes',{event:'*',schema:'public',table:'vouchers'},loadVouchers).on('postgres_changes',{event:'*',schema:'public',table:'kategori'},loadKat).subscribe();
+  sb.channel('toko-meta').on('postgres_changes',{event:'*',schema:'public',table:'vouchers'},loadVouchers).on('postgres_changes',{event:'*',schema:'public',table:'kategori'},loadKat).on('postgres_changes',{event:'*',schema:'public',table:'pengaturan'},loadPromoCfg).subscribe();
   if(me)watchSaldo();
+  setTimeout(tampilPromo,1200);
 })();
 
 /* ---------- katalog ---------- */
+async function loadPromoCfg(){const {data}=await sb.from('pengaturan').select('*').in('key',['promo_banner','promo_popup']);const g=k=>((data||[]).find(x=>x.key===k)||{}).value;promoCfg={banner:g('promo_banner')||'',on:g('promo_popup')!=='0'}}
 async function loadKat(){const {data}=await sb.from('kategori').select('nama').order('nama');katList=(data||[]).map(x=>x.nama);renderChips()}
 async function loadVouchers(){const {data}=await sb.from('vouchers').select('*').eq('is_active',true);vouchers=(data||[]).filter(v=>v.kuota==null||(v.terpakai||0)<v.kuota);renderPromo()}
 function renderPromo(){
@@ -174,13 +176,40 @@ async function sudahPakaiVoucher(k){
   const {data}=await sb.from('orders').select('order_id').eq('customer_user',me.username).eq('voucher_kode',k).not('status','ilike','Ditolak%').limit(1);
   return !!(data&&data.length);
 }
-async function pakaiVoucher(){
-  const k=$('vIn').value.trim().toUpperCase();if(!k)return;
+async function pakaiVoucher(){const k=$('vIn').value.trim().toUpperCase();if(k)terapkanVoucher(k)}
+async function terapkanVoucher(k){
   const {data:v}=await sb.from('vouchers').select('*').eq('kode',k).maybeSingle();
   if(!v||v.is_active===false)return toast('Kode voucher tidak valid',false);
   if(v.kuota!=null&&(v.terpakai||0)>=v.kuota)return toast('Voucher '+k+' sudah habis (hangus)',false);
   if(await sudahPakaiVoucher(k))return toast('Voucher ini sudah pernah kamu pakai',false);
-  vPasang=v;updateBar();openCart();
+  vPasang=v;updateBar();
+  if(cart.length)openCart();else{closeModal();toast('Voucher '+k+' ('+v.diskon+'%) aktif. Pilih produk lalu bayar.')}
+}
+/* ---------- popup promo hari ini: maksimal 2 kali per hari per perangkat ---------- */
+async function tampilPromo(){
+  if(!promoCfg.on)return;                                   // dimatikan dari panel
+  if(me&&me.role!=='customer')return;                       // staf tidak perlu melihat promo
+  if(tagihan.length||!$('overlay').classList.contains('hidden'))return;   // popup tagihan didahulukan
+  let list=[...vouchers].sort((a,b)=>b.diskon-a.diskon);
+  if(me){const cek=await Promise.all(list.map(v=>sudahPakaiVoucher(v.kode)));list=list.filter((v,i)=>!cek[i])}
+  const v=list[0];if(!v)return;
+  const hari=new Date().toDateString();let s={};try{s=JSON.parse(localStorage.getItem('promo_seen')||'{}')}catch(e){}
+  if(s.d!==hari)s={d:hari,n:0,t:0};
+  if(s.n>=2||(s.n===1&&Date.now()-s.t<30*60*1000))return;   // 2x sehari, jeda minimal 30 menit
+  s.n++;s.t=Date.now();try{localStorage.setItem('promo_seen',JSON.stringify(s))}catch(e){}
+  const sisa=v.kuota!=null?v.kuota-(v.terpakai||0):null,pct=v.kuota?Math.round((v.terpakai||0)/v.kuota*100):0;
+  modal(`<div class="relative">
+    <button onclick="closeModal()" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/50 text-white" aria-label="Tutup promo"><i class="fa-solid fa-xmark"></i></button>
+    <img src="${esc(promoCfg.banner||'promo.jpg')}" alt="Promo ${esc(v.kode)}" onclick="terapkanVoucher('${esc(v.kode)}')" onerror="this.remove();$('promoHero').classList.remove('hidden')" class="w-full block cursor-pointer rounded-t-3xl">
+    <div id="promoHero" class="hidden p-7 pt-9 text-center text-white bg-gradient-to-br from-red-800 via-red-600 to-rose-600 rounded-t-3xl"><div class="text-[11px] tracking-[.25em] font-semibold opacity-90">PROMO HARI INI</div><div class="text-7xl font-extrabold mt-1 tracking-tight">${v.diskon}%</div><div class="text-sm opacity-90">Hemat untuk belanjaanmu</div><div class="mt-4 inline-block px-5 py-2 rounded-xl bg-white/15 border border-white/30 font-mono text-xl font-bold tracking-widest">${esc(v.kode)}</div></div>
+  </div>
+  <div class="p-5">
+    <div class="flex items-center justify-between"><div><div class="text-xs text-slate-400">Kode promo</div><div class="font-mono font-extrabold text-lg text-red-400 tracking-wider">${esc(v.kode)}</div></div><div class="text-right"><div class="text-xs text-slate-400">Diskon</div><div class="font-extrabold text-lg">${v.diskon}%</div></div></div>
+    ${sisa!=null?`<div class="mt-3"><div class="flex justify-between text-xs mb-1"><span class="text-amber-400 font-semibold"><i class="fa-solid fa-hourglass-half mr-1"></i>Kuota terbatas: sisa ${sisa} orang</span><span class="text-slate-500">${v.terpakai||0} / ${v.kuota}</span></div><div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-red-600 to-rose-500" style="width:${pct}%"></div></div></div>`:''}
+    <button onclick="terapkanVoucher('${esc(v.kode)}')" class="${btnP} mt-4">Pakai promo sekarang</button>
+    <button onclick="closeModal()" class="w-full mt-1 py-2.5 text-xs text-slate-400 hover:text-red-400">Nanti saja</button>
+    <p class="text-[11px] text-slate-500 text-center mt-1">S&amp;K: satu akun satu kali pakai · berlaku sampai kuota habis</p>
+  </div>`);
 }
 async function klaimVoucher(){
   if(!vPasang)return true;const k=vPasang.kode;
