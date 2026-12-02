@@ -35,8 +35,9 @@ function editKirim(id){
 }
 function formKirim(poId){
   const po=poId?S.OB.find(x=>x.id===poId):null;
-  formModal(po?'Surat jalan untuk '+po.no_po:'Surat jalan pengiriman',[{k:'b',l:'Nama barang',v:po?po.nama_barang:''},{k:'g',l:'Foto / sample produk (opsional)',type:'file',req:false},{k:'k',l:'Nama kurir',v:S.me.name},{k:'p',l:'Plat kendaraan (opsional)',req:false,p:'mis. L 1234 AB'},{k:'w',l:'Berat bersih per unit (gram)',type:'number',min:0,v:0},{k:'j',l:'Jumlah (unit)',type:'number',min:1,v:po?po.jumlah:''},{k:'h',l:'Harga asli dari pemasok per unit (Rp)',type:'number',min:0}],async v=>{
-    const row={resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,kurir:v.k,plat_kendaraan:v.p?v.p.toUpperCase():null,gambar:v.g||null,nama_barang:v.b,berat:+v.w||0,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim',po_no:po?po.no_po:null};
+  formModal(po?'Surat jalan untuk '+po.no_po:'Surat jalan pengiriman',[{k:'b',l:'Nama barang',v:po?po.nama_barang:''},{k:'g',l:'Foto / sample produk (opsional)',type:'file',req:false},{k:'k',l:'Nama kurir',v:S.me.name},{k:'p',l:'Plat kendaraan (opsional)',req:false,p:'mis. L 1234 AB'},...ukuranFields({}),{k:'j',l:'Jumlah (unit)',type:'number',min:1,v:po?po.jumlah:''},{k:'h',l:'Harga asli dari pemasok per unit (Rp)',type:'number',min:0}],async v=>{
+    const uk=ukuranVal(v);if(!uk)return 'Isi satuan custom.';
+    const row={resi:'SJ-'+Math.floor(100000+Math.random()*900000),nama_supplier:S.me.name,sales_hp:S.me.hp||'',supplier_user:S.me.username,kurir:v.k,plat_kendaraan:v.p?v.p.toUpperCase():null,gambar:v.g||null,nama_barang:v.b,berat:uk.berat,satuan:uk.satuan,jumlah_stok:+v.j,harga_beli:+v.h,status:'Dikirim',po_no:po?po.no_po:null};
     const r=await saveRow(x=>sb.from('supplier_deliveries').insert([x]),row);
     if(r.error)return r.error.message;
     if(po)await sb.from('order_barang').update({status:'Dikirim'}).eq('id',po.id);
