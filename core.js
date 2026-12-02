@@ -38,7 +38,7 @@ const mhead=(t,s='')=>`<div class="flex items-start justify-between p-5 pb-3"><d
 function formModal(title,fields,onSubmit,label='Simpan',sub=''){
   modal(mhead(title,sub)+`<form id="fm" class="px-5 pb-5 space-y-3">${fields.map(f=>`<div><label class="text-xs text-slate-400 block mb-1">${f.l}</label>${
     f.type==='file'?`<input id="f_${f.k}" type="file" accept="image/*" onchange="pickImg(this)" class="${C.inp} file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-xs file:text-slate-200"><img id="pv_${f.k}" src="${esc(f.v||'')}" alt="Pratinjau" class="${f.v?'':'hidden '}mt-2 h-24 rounded-xl border border-slate-700 object-cover">`:f.type==='select'?`<select id="f_${f.k}" class="${C.inp}">${f.opts.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(f.v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`
-    :`<input id="f_${f.k}" type="${f.type||'text'}" value="${esc(f.v??'')}" ${f.req===false?'':'required'} ${f.min!==undefined?`min="${f.min}"`:''} placeholder="${esc(f.p||'')}" class="${C.inp}">`}</div>`).join('')}
+    :`<input id="f_${f.k}" type="${f.type||'text'}" value="${esc(f.v??'')}" ${f.req===false?'':'required'} ${f.min!==undefined?`min="${f.min}"`:''} ${f.step?`step="${f.step}"`:''} placeholder="${esc(f.p||'')}" class="${C.inp}">`}</div>`).join('')}
     <div id="fmsg" class="text-xs text-red-400 min-h-[1rem]"></div><button class="${C.btn} w-full">${label}</button></form>`);
   $('fm').onsubmit=async e=>{e.preventDefault();const o={};fields.forEach(f=>o[f.k]=f.type==='file'?($('f_'+f.k).dataset.url||f.v||''):$('f_'+f.k).value.trim());const err=await onSubmit(o);if(err)$('fmsg').textContent=err;else closeModal()};
 }
@@ -54,8 +54,16 @@ function pickImg(inp){
   im.onerror=()=>toast('Gambar tidak bisa dibaca',false);im.src=u;
 }
 const thumb=p=>p.gambar?`<img src="${esc(p.gambar)}" alt="" class="inline-block w-9 h-9 rounded-lg object-cover align-middle mr-1">`:`<span class="inline-flex w-9 h-9 rounded-lg bg-slate-800 items-center justify-center align-middle mr-1 text-slate-500"><i class="fa-solid fa-box text-xs"></i></span>`;
-const gr=p=>p&&+p.berat>0?` <span class="text-xs text-slate-500 font-normal">· ${p.berat} g</span>`:'';
-const itemTxt=i=>esc(i.nama)+(+i.berat>0?' '+i.berat+' g':'')+' ×'+i.qty;
+/* ukuran produk: gram, mililiter, kilogram, liter, atau satuan custom */
+const SATUAN=[['g','Gram (g)'],['ml','Mililiter (ml)'],['kg','Kilogram (kg)'],['L','Liter (L)'],['custom','Custom (ketik sendiri)']];
+const ukr=p=>p&&+p.berat>0?Number(p.berat).toLocaleString('id-ID')+' '+(p.satuan||'g'):'';
+const gr=p=>ukr(p)?` <span class="text-xs text-slate-500 font-normal">· ${esc(ukr(p))}</span>`:'';
+function ukuranFields(p){
+  const cur=p.satuan||'g',std=['g','ml','kg','L'].includes(cur);
+  return [{k:'berat',l:'Ukuran / isi bersih',type:'number',min:0,step:'any',v:p.berat??0},{k:'sat',l:'Satuan',type:'select',v:std?cur:'custom',opts:SATUAN},{k:'sc',l:'Satuan custom (isi bila memilih Custom)',req:false,v:std?'':cur,p:'mis. pcs, butir, lembar, pack'}];
+}
+function ukuranVal(v){const sat=v.sat==='custom'?(v.sc||'').trim().slice(0,12):v.sat;return sat?{berat:+v.berat||0,satuan:sat}:null}
+const itemTxt=i=>esc(i.nama)+(ukr(i)?' '+esc(ukr(i)):'')+' ×'+i.qty;
 const poCls=s=>s==='Selesai'?'bg-green-500/15 text-green-400':s==='Ditolak'?'bg-red-500/15 text-red-300':s==='Dikirim'?'bg-sky-500/15 text-sky-300':'bg-amber-500/15 text-amber-400';
 const fmtTgl=d=>new Date(d).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 /* simpan data; bila kolom baru belum ada di database, kolom itu dilewati (tidak gagal total) */
@@ -224,14 +232,14 @@ async function delKategori(n){if(!confirm('Hapus kategori "'+n+'"? Produknya men
 function formProduk(id){
   const p=id?S.P.find(x=>x.id===id):{},cp=canPrice(),lim=S.po.stock&&!!id,F=[];
   if(!lim){
-    F.push({k:'nama',l:'Nama produk',v:p.nama},{k:'berat',l:'Berat bersih (gram)',type:'number',min:0,v:p.berat??0},{k:'hb',l:'Harga beli dari pemasok (Rp)',type:'number',min:0,v:p.harga_beli??0});
+    F.push({k:'nama',l:'Nama produk',v:p.nama},...ukuranFields(p),{k:'hb',l:'Harga beli dari pemasok (Rp)',type:'number',min:0,v:p.harga_beli??0});
     if(cp)F.push({k:'mg',l:'Margin untung (%)',type:'number',min:0,v:p.margin??S.mg},{k:'mode',l:'Cara menentukan harga jual',type:'select',v:p.harga_auto===false?'manual':'auto',opts:[['auto','Otomatis (harga beli + margin)'],['manual','Manual']]},{k:'hj',l:'Harga jual manual (Rp), hanya dipakai bila Manual',type:'number',min:0,v:p.harga??0,req:false});
-  }else F.push({k:'berat',l:'Berat bersih (gram)',type:'number',min:0,v:p.berat??0});
+  }else F.push(...ukuranFields(p));
   F.push({k:'kat',l:'Kategori',type:'select',v:p.kategori||'',opts:[['','Tanpa kategori'],...S.Kt.map(k=>[k,k])]});
   if(cp&&!lim)F.push({k:'kb',l:'Atau buat kategori baru (opsional)',req:false,p:'mis. Frozen Food'});
   F.push({k:'gambar',l:'Foto / sample produk (opsional)',type:'file',v:p.gambar,req:false},{k:'stok',l:'Stok',type:'number',min:0,v:p.stok??0},{k:'stok_min',l:'Batas stok minimum',type:'number',min:0,v:p.stok_min??5});
   formModal(id?'Edit produk':'Tambah produk',F,async v=>{
-    const d={stok:+v.stok,stok_min:+v.stok_min,berat:+v.berat};if(v.gambar)d.gambar=v.gambar;
+    const uk=ukuranVal(v);if(!uk)return 'Isi satuan custom.';const d={stok:+v.stok,stok_min:+v.stok_min,...uk};if(v.gambar)d.gambar=v.gambar;
     if(!lim){const hb=+v.hb,mg=cp?+v.mg:(p.margin??S.mg),auto=cp?v.mode==='auto':p.harga_auto!==false;
       if(!auto&&!(+v.hj>0))return 'Isi harga jual manual.';
       Object.assign(d,{nama:v.nama,harga_beli:hb,margin:mg,harga_auto:auto,harga:auto?hargaJual(hb,mg):+v.hj})}
@@ -282,10 +290,10 @@ async function terimaPasokan(id){
   let r;
   if(p){
     const mg=p.margin??S.mg,auto=p.harga_auto!==false,u={stok:p.stok+ +d.jumlah_stok,harga_beli:hb};
-    if(auto)u.harga=hargaJual(hb,mg);if(d.gambar&&!p.gambar)u.gambar=d.gambar;if(+d.berat>0&&!(+p.berat>0))u.berat=+d.berat;
+    if(auto)u.harga=hargaJual(hb,mg);if(d.gambar&&!p.gambar)u.gambar=d.gambar;if(+d.berat>0&&!(+p.berat>0)){u.berat=+d.berat;u.satuan=d.satuan||'g'}
     const ob=+p.harga_beli;if(auto&&ob>0&&hb!==ob){const ch=(hb-ob)/ob*100;info=` · harga beli ${ch>0?'naik':'turun'} ${Math.abs(ch).toFixed(1)}%, harga jual jadi ${rp(u.harga)}`}
     r=await saveRow(x=>sb.from('products').update(x).eq('id',p.id),u);
-  }else r=await saveRow(x=>sb.from('products').insert([x]),{nama:d.nama_barang,harga_beli:hb,margin:S.mg,harga_auto:true,harga:hargaJual(hb,S.mg),berat:+d.berat||0,stok:+d.jumlah_stok,stok_min:5,icon:'',gambar:d.gambar||null});
+  }else r=await saveRow(x=>sb.from('products').insert([x]),{nama:d.nama_barang,harga_beli:hb,margin:S.mg,harga_auto:true,harga:hargaJual(hb,S.mg),berat:+d.berat||0,satuan:d.satuan||'g',stok:+d.jumlah_stok,stok_min:5,icon:'',gambar:d.gambar||null});
   if(r.error)return toast(r.error.message,false);warnDrop(r.dropped);
   await sb.from('supplier_deliveries').update({status:'Diterima'}).eq('id',id);
   if(d.po_no)await sb.from('order_barang').update({status:'Selesai'}).eq('no_po',d.po_no);toast('Stok '+d.nama_barang+' bertambah'+info);await loadAll();go(S.tab)}
