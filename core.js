@@ -1,4 +1,4 @@
-/* Warung Amba · core bersama untuk owner.html, kasir.html, karyawan.html, supplier.html */
+/* Toko Jief · core bersama untuk owner.html, kasir.html, karyawan.html, supplier.html */
 tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}};
 (function(){
   document.documentElement.className='dark';
