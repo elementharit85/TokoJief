@@ -81,7 +81,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ROLE_L={admin:'Owner',kasir:'Kasir',karyawan:'Karyawan',user:'Karyawan'};
 const diskonAktif=p=>+p.diskon>0&&(!p.diskon_sampai||new Date(p.diskon_sampai)>new Date());
 const hEf=p=>diskonAktif(p)?Math.max(0,Math.round(Number(p.harga)*(1-p.diskon/100)/100)*100):Number(p.harga);
-const itemTxt=i=>esc(i.nama)+(+i.berat>0?' '+i.berat+' g':'')+' ×'+i.qty;
+const ukr=p=>p&&+p.berat>0?Number(p.berat).toLocaleString('id-ID')+' '+(p.satuan||'g'):'';
+const itemTxt=i=>esc(i.nama)+(ukr(i)?' '+esc(ukr(i)):'')+' ×'+i.qty;
 let kat='all',promoCfg={banner:'',on:true};
 let me=JSON.parse(localStorage.getItem('aktif_user')||'null'),prods=[],cart=[],vouchers=[],katList=[],vPasang=null,q='',filt='all',saldo=null,payTimer=null,payPoll=null,payCh=null,afterLogin=null;
 
@@ -133,7 +134,7 @@ function renderGrid(){
     const habis=i.stok<=0,low=!habis&&i.stok<=min(i),inC=cart.find(c=>c.id===i.id);
     return `<div id="p${i.id}" class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3 flex flex-col">
       <div ${i.gambar?`onclick="zoomImg(${i.id})" role="button" tabindex="0" aria-label="Perbesar gambar ${esc(i.nama)}"`:''} class="${i.gambar?'aspect-square bg-white cursor-zoom-in':'h-24 bg-slate-950 text-5xl'} rounded-xl flex items-center justify-center mb-3 overflow-hidden relative ${habis?'opacity-40':''}">${diskonAktif(i)?`<span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-red-600 text-white text-[11px] font-bold shadow">-${Math.round(i.diskon)}%</span>`:''}${i.gambar?`<img src="${esc(i.gambar)}" alt="${esc(i.nama)}" class="w-full h-full object-contain">`:'<i class="fa-solid fa-box text-slate-700 text-4xl"></i>'}</div>
-      <div class="text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5rem]">${esc(i.nama)}<span class="block text-[11px] font-normal text-slate-500">${i.berat>0?i.berat+' g':'&nbsp;'}</span></div>
+      <div class="text-sm font-semibold leading-snug line-clamp-2 min-h-[2.5rem]">${esc(i.nama)}<span class="block text-[11px] font-normal text-slate-500">${ukr(i)?esc(ukr(i)):'&nbsp;'}</span></div>
       <div class="mt-1"><span class="font-mono font-bold text-red-400">${rp(hEf(i))}</span>${diskonAktif(i)?` <s class="text-[11px] text-slate-500 font-mono">${rp(i.harga)}</s>`:''}</div>
       <div class="text-[11px] mb-3 ${habis?'text-rose-400':low?'text-amber-400':'text-slate-500'}">${habis?'Stok habis':low?'Sisa '+i.stok:'Stok '+i.stok}${i.kategori?' · '+esc(i.kategori):''}</div>
       <button onclick="addCart(${i.id})" ${habis?'disabled':''} class="mt-auto py-2 rounded-xl text-sm font-semibold transition ${habis?'bg-slate-800 text-slate-500':'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500'}">${habis?'Habis':inC?`Tambah (${inC.qty})`:'Tambah'}</button></div>`}).join('');
@@ -141,7 +142,7 @@ function renderGrid(){
 
 function zoomImg(id){
   const p=prods.find(x=>x.id===id);if(!p||!p.gambar)return;
-  modal(head(esc(p.nama),rp(hEf(p))+(p.berat>0?' · '+p.berat+' g':''))+`<div class="px-5 pb-5"><div class="bg-white rounded-2xl overflow-hidden"><img src="${esc(p.gambar)}" alt="${esc(p.nama)}" class="w-full max-h-[60dvh] object-contain"></div><button onclick="closeModal();addCart(${p.id})" ${p.stok<=0?'disabled':''} class="${btnP} mt-4">${p.stok<=0?'Stok habis':'Tambah ke keranjang'}</button></div>`);
+  modal(head(esc(p.nama),rp(hEf(p))+(ukr(p)?' · '+ukr(p):''))+`<div class="px-5 pb-5"><div class="bg-white rounded-2xl overflow-hidden"><img src="${esc(p.gambar)}" alt="${esc(p.nama)}" class="w-full max-h-[60dvh] object-contain"></div><button onclick="closeModal();addCart(${p.id})" ${p.stok<=0?'disabled':''} class="${btnP} mt-4">${p.stok<=0?'Stok habis':'Tambah ke keranjang'}</button></div>`);
 }
 
 /* ---------- keranjang ---------- */
@@ -160,7 +161,7 @@ function updateBar(){saveCart();const n=cart.reduce((s,c)=>s+c.qty,0);$('cartBar
 function openCart(){
   if(!cart.length)return;const t=calc();
   modal(head('Keranjang belanja',cart.length+' jenis barang')+`<div class="px-5 space-y-3">
-    ${cart.map(c=>`<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center text-2xl overflow-hidden">${c.gambar?`<img src="${esc(c.gambar)}" alt="" class="w-full h-full object-cover">`:'<i class="fa-solid fa-box text-slate-600"></i>'}</div><div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(c.nama)}${c.berat>0?' <span class="text-xs text-slate-500 font-normal">· '+c.berat+' g</span>':''}</div><div class="text-xs text-slate-400 font-mono">${rp(c.harga)}</div></div>
+    ${cart.map(c=>`<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-950 flex items-center justify-center text-2xl overflow-hidden">${c.gambar?`<img src="${esc(c.gambar)}" alt="" class="w-full h-full object-cover">`:'<i class="fa-solid fa-box text-slate-600"></i>'}</div><div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${esc(c.nama)}${ukr(c)?' <span class="text-xs text-slate-500 font-normal">· '+esc(ukr(c))+'</span>':''}</div><div class="text-xs text-slate-400 font-mono">${rp(c.harga)}</div></div>
       <div class="flex items-center gap-2"><button onclick="chQty(${c.id},-1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Kurangi">−</button><span class="w-5 text-center text-sm font-mono">${c.qty}</span><button onclick="chQty(${c.id},1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700" aria-label="Tambah">+</button></div></div>`).join('')}
     <div class="flex gap-2 pt-2"><input id="vIn" class="${inp} font-mono uppercase" placeholder="Kode voucher"><button onclick="pakaiVoucher()" class="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Pakai</button></div>
     <div id="vMsg" class="text-xs ${vPasang?'text-red-400':''}">${vPasang?`Voucher ${vPasang.kode} aktif, diskon ${vPasang.diskon}%`:''}</div>
